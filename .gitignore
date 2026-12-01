@@ -8,3 +8,7 @@ models/
 *.log
 voices/*.onnx
 voices/*.json
+
+# your private documents stay on your PC
+Documents/*
+!Documents/.gitkeep

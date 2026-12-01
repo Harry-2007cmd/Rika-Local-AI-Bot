@@ -58,15 +58,18 @@ class ThinkStripper:
         return text
 
 
-def build_messages(history):
+def build_messages(history, context=None):
     recent = [dict(m) for m in history[-config.MAX_HISTORY_MESSAGES:]]
+    if context and recent:
+        # put document excerpts right before the question they belong to
+        recent.insert(len(recent) - 1, {"role": "system", "content": context})
     return [{"role": "system", "content": config.SYSTEM_PROMPT}] + recent
 
 
-def stream_chunks(client, history, thinking):
+def stream_chunks(client, history, thinking, context=None):
     stream = client.chat(
         model=config.MODEL,
-        messages=build_messages(history),
+        messages=build_messages(history, context),
         stream=True,
         think=thinking,
         options={"temperature": config.TEMPERATURE, "num_ctx": config.CONTEXT_WINDOW},

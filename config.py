@@ -7,7 +7,7 @@ THINKING = False            # Qwen3 "thinking" mode: off = fast replies (better 
 
 # Generation options (kept modest for an RTX 3050 6 GB)
 TEMPERATURE = 0.7
-CONTEXT_WINDOW = 4096       # tokens; raise later if VRAM allows
+CONTEXT_WINDOW = 6144       # tokens; room for chat history + document excerpts
 
 # --- Conversation ---
 MAX_HISTORY_MESSAGES = 20   # older turns are dropped to keep replies fast
@@ -38,3 +38,12 @@ WHISPER_HINT = "Conversation with Rika, a personal AI assistant. Topics: Python,
 SPEAK_IN_TEXT_MODE = False   # typing: Rika answers silently (use /mute to toggle)
 SPEAK_IN_VOICE_MODE = True   # talking: Rika speaks replies (say "mute" / "unmute")
 PIPER_VOICE = "voices/en_US-amy-medium.onnx"   # run `python download_voice.py` once
+
+# --- Documents (milestone 3) ---
+USE_DOCUMENTS = True               # search your documents before answering (/docs on|off)
+DOCUMENT_FOLDERS = ["Documents"]   # the ONLY folders Rika may read (inside the project folder)
+EMBED_MODEL = "nomic-embed-text"   # run once: ollama pull nomic-embed-text
+CHUNK_SIZE = 800                   # characters per piece
+CHUNK_OVERLAP = 150                # characters shared between neighbouring pieces
+SEARCH_TOP_K = 4                   # how many pieces to give the model
+SEARCH_MIN_SCORE = 0.5             # 0-1; raise if unrelated files show up, lower if it misses
