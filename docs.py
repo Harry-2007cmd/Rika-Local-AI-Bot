@@ -142,12 +142,18 @@ class DocumentIndex:
         keep = [i for i, c in enumerate(self.chunks)
                 if c["file"] in found and self.files.get(c["file"]) == os.path.getmtime(found[c["file"]])]
         removed = sorted(set(self.files) - set(found))
-        changed = [rel for rel, p in found.items() if self.files.get(rel) != os.path.getmtime(p)]
+        indexed = {c["file"] for c in self.chunks}
+        # new, changed, or never read successfully (e.g. a reader was missing last time)
+        changed = [rel for rel, p in found.items()
+                   if rel not in indexed or self.files.get(rel) != os.path.getmtime(p)]
 
         new_chunks = []
         for rel in changed:
             try:
                 pages = read_pages(found[rel])
+            except ModuleNotFoundError as err:
+                log(f"  skipped {rel}: {err} - run: pip install -r requirements.txt")
+                continue
             except Exception as err:
                 log(f"  skipped {rel}: {err}")
                 continue
@@ -170,7 +176,8 @@ class DocumentIndex:
         parts = [v for v in (old_vectors, new_vectors) if v is not None and len(v)]
         self.vectors = np.vstack(parts) if parts else np.zeros((0, 0), dtype=np.float32)
         self.chunks = [self.chunks[i] for i in keep] + new_chunks
-        self.files = {rel: os.path.getmtime(p) for rel, p in found.items()}
+        indexed = {c["file"] for c in self.chunks}
+        self.files = {rel: os.path.getmtime(p) for rel, p in found.items() if rel in indexed}
         self._save()
         for rel in removed:
             log(f"  removed {rel} (no longer in the folder)")
