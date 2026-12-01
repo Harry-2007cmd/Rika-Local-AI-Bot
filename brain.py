@@ -58,18 +58,15 @@ class ThinkStripper:
         return text
 
 
-def build_messages(history, thinking):
+def build_messages(history):
     recent = [dict(m) for m in history[-config.MAX_HISTORY_MESSAGES:]]
-    if not thinking and config.NO_THINK_SWITCH and recent and recent[-1]["role"] == "user":
-        # Qwen3 soft switch: tells the model to skip its reasoning step (faster).
-        recent[-1]["content"] += " /no_think"
     return [{"role": "system", "content": config.SYSTEM_PROMPT}] + recent
 
 
 def stream_chunks(client, history, thinking):
     stream = client.chat(
         model=config.MODEL,
-        messages=build_messages(history, thinking),
+        messages=build_messages(history),
         stream=True,
         think=thinking,
         options={"temperature": config.TEMPERATURE, "num_ctx": config.CONTEXT_WINDOW},
