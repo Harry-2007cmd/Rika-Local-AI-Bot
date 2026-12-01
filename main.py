@@ -2,7 +2,8 @@
 
 Commands: /voice  toggle voice input (speak instead of typing)
           In voice mode say "text mode" to go back to typing, "goodbye" to quit,
-          "mute" / "unmute" to turn spoken replies off / on
+          "mute" / "unmute" to turn spoken replies off / on,
+          "think mode on" / "think mode off" to switch thinking mode
           /mute   toggle spoken replies (separately for text mode and voice mode)
           /clear  reset the conversation
           /think  toggle Qwen3 thinking mode
@@ -28,10 +29,14 @@ VOICE_OFF_PHRASES = {"text mode", "stop voice", "voice off", "exit voice mode", 
 QUIT_PHRASES = {"exit", "quit", "goodbye", "bye", "good bye"}
 MUTE_PHRASES = {"mute", "mute yourself", "be quiet", "stop talking", "stop speaking", "silent mode"}
 UNMUTE_PHRASES = {"unmute", "un mute", "unmute yourself", "start talking", "start speaking", "speak again"}
+THINK_ON_PHRASES = {"think mode on", "thinking mode on", "turn on think mode", "turn on thinking mode",
+                    "think mode", "thinking mode", "start thinking", "think harder", "enable thinking"}
+THINK_OFF_PHRASES = {"think mode off", "thinking mode off", "turn off think mode", "turn off thinking mode",
+                     "stop thinking", "fast mode", "disable thinking"}
 
 
 def spoken_command(text):
-    """Return 'text', 'quit', 'mute', 'unmute' or None for a transcribed sentence."""
+    """Return 'text', 'quit', 'mute', 'unmute', 'think_on', 'think_off' or None."""
     t = re.sub(r"[^a-z ]", "", text.lower()).strip()
     if t in VOICE_OFF_PHRASES:
         return "text"
@@ -41,6 +46,10 @@ def spoken_command(text):
         return "mute"
     if t in UNMUTE_PHRASES:
         return "unmute"
+    if t in THINK_ON_PHRASES:
+        return "think_on"
+    if t in THINK_OFF_PHRASES:
+        return "think_off"
     return None
 
 
@@ -120,6 +129,10 @@ def main():
                     if speak["voice"] and speaker is None:
                         speaker = load_speaker()
                     print(f"(spoken replies {'on' if speak['voice'] else 'off'})")
+                    continue
+                if cmd in ("think_on", "think_off"):
+                    thinking = cmd == "think_on"
+                    print(f"(thinking mode {'on' if thinking else 'off'})")
                     continue
             else:
                 user = input("You: ").strip()

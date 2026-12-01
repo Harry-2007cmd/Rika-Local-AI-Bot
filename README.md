@@ -25,10 +25,10 @@ Commands inside the chat:
 
 | Command | What it does |
 |---|---|
-| `/voice` | Toggle voice input: press Enter, speak, press Enter again. In voice mode say "text mode" to go back to typing, "mute" / "unmute" to turn spoken replies off / on, "goodbye" to quit |
+| `/voice` | Toggle voice input: press Enter, speak, press Enter again. In voice mode say "text mode" to go back to typing, "mute" / "unmute" to turn spoken replies off / on, "think mode on" / "think mode off" to switch thinking, "goodbye" to quit |
 | `/mute` | Toggle spoken replies for the current mode (off by default in text mode, on in voice mode) |
 | `/clear` | Reset the conversation |
-| `/think` | Toggle Qwen3 thinking mode |
+| `/think` | Toggle Qwen3 thinking mode (in voice mode say "think mode on" / "think mode off") |
 | `/exit` | Quit |
 
 Settings (model, persona, Whisper size, voice file) live in `config.py`.
