@@ -16,21 +16,25 @@ Demo to teacher: **14 Dec 2026**. Branch: `version-1`. Local folder: `D:\Rika Bo
 - First voice run crashed once during the initial model download; it did not happen again on the second run.
 - Confirmed all components are free and open source and run offline after the one-time downloads.
 
+## 1 Dec 2026
+- Set Rika up on a new PC from GitHub (Python 3.13.7 venv works; GPU packages installed; Whisper `large-v3-turbo` on CUDA).
+- Removed the extra `/no_think` text added to each message; thinking is controlled only by Ollama's `think` option (`THINKING` in `config.py`, `/think` in chat).
+- Spoken replies are now separate per mode: silent in text mode, spoken in voice mode by default. New voice commands: "mute" / "be quiet" / "stop talking" and "unmute" / "start talking" / "speak again".
+- **Milestone 2 tested by the user:** most tests passed (chat, memory within a session, /clear, /think, voice input, spoken replies, voice commands). Open issue: time to first spoken word feels slow; parked for now.
+
 ## Status
 | Milestone | Status |
 |---|---|
 | 1. Text chat | Done and tested |
-| 2. Voice loop | Pushed; loads and runs, real voice exchange still to be tested |
+| 2. Voice loop | Done and tested (time to first spoken word still slow, parked) |
 | 3. Document / PDF search | Not started (planned 2-5 Dec) |
 | 4. Tool calling / web search | Not started (6-8 Dec) |
 | 5. Permissions and memory | Not started (9-10 Dec) |
 | Polish, rehearsal | 11-13 Dec |
 
 ## Next time
-1. Test a full voice exchange (speak, hear Rika answer); note recognition accuracy and time to first spoken word.
-2. If slow, try `WHISPER_MODEL = "base"` in `config.py`.
-3. Check the microphone device is the right one; add a device setting if not.
-4. Then start milestone 3: PDF/text/DOCX search limited to allowed folders, with the source file named in answers.
+1. Start milestone 3: PDF/TXT/Markdown/DOCX search limited to allowed folders, with the source file named in answers.
+2. Later (polish week): reduce time to first spoken word — try `WHISPER_MODEL = "small"`/`"medium"`, `WHISPER_BEAM_SIZE = 1`, and keep the model warm at startup.
 
 ## Notes
 - Rika can read no files yet. Planned types: PDF, TXT, Markdown, DOCX. Scanned PDFs and images (OCR) are out of scope for now.
