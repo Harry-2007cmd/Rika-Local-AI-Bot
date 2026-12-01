@@ -23,7 +23,7 @@ Demo to teacher: **14 Dec 2026**. Branch: `version-1`. Local folder: `D:\Rika Bo
 - **Milestone 2 tested by the user:** most tests passed (chat, memory within a session, /clear, /think, voice input, spoken replies, voice commands). Open issue: time to first spoken word feels slow; parked for now.
 
 - Added voice commands for thinking mode: "think mode on" / "start thinking" and "think mode off" / "stop thinking" / "fast mode".
-- **Milestone 3 built (document search):** new `docs.py`. Reads PDF (PyMuPDF), DOCX (python-docx), TXT and MD from the allowed folders only (`DOCUMENT_FOLDERS`, default `Documents`); links pointing outside are refused. Text is split into ~800-character pieces, embedded with `nomic-embed-text` through Ollama and saved in `data/` (plain NumPy, no database needed). `/index` re-embeds only new or changed files and drops deleted ones. Each question searches the top 4 pieces (score >= 0.5); matching excerpts are given to the model for that one question only and the files checked are shown on screen. Commands: `/index`, `/docs`, `/docs on|off`; voice: "update documents", "list documents". Tested with sample files and a fake embedding model; real test on the user's PC still to do.
+- **Milestone 3 built (document search):** new `docs.py`. Reads PDF (PyMuPDF), DOCX (python-docx), PPTX (python-pptx, slides + speaker notes), TXT and MD from the allowed folders only (`DOCUMENT_FOLDERS`, default `Documents`); links pointing outside are refused. Text is split into ~800-character pieces, embedded with `nomic-embed-text` through Ollama and saved in `data/` (plain NumPy, no database needed). `/index` re-embeds only new or changed files and drops deleted ones. Each question searches the top 4 pieces (score >= 0.5); matching excerpts are given to the model for that one question only and the files checked are shown on screen. Commands: `/index`, `/docs`, `/docs on|off`; voice: "update documents", "list documents". Tested with sample files and a fake embedding model; real test on the user's PC still to do.
 
 ## Status
 | Milestone | Status |
@@ -42,5 +42,5 @@ Demo to teacher: **14 Dec 2026**. Branch: `version-1`. Local folder: `D:\Rika Bo
 4. Later (polish week): reduce time to first spoken word — try `WHISPER_MODEL = "small"`/`"medium"`, `WHISPER_BEAM_SIZE = 1`, and keep the model warm at startup.
 
 ## Notes
-- Rika reads PDF, TXT, Markdown and DOCX from the `Documents` folder only. Scanned PDFs and images (OCR) are out of scope for now.
+- Rika reads PDF, DOCX, PPTX, TXT and Markdown from the `Documents` folder only. Scanned PDFs and images (OCR) are out of scope for now.
 - The shell hook that warns about "unpushed commits" is a false alarm in the cloud session (shallow clone has no tracking ref); the remote branch was verified to match each time.

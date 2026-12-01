@@ -47,7 +47,7 @@ Speech models are stored in `D:\Rika Bot\models\huggingface` (git-ignored). To a
 The default is `large-v3-turbo` (about 1.6 GB, downloaded on first `/voice`). It uses your NVIDIA GPU if it can, otherwise the CPU. For GPU speed run `pip install -r requirements-gpu.txt`. If it is too slow or uses too much memory, set `WHISPER_MODEL = "small"` or `"medium"` in `config.py`.
 
 ### Document search
-Put PDF, TXT, Markdown or DOCX files in `D:\Rika Bot\Documents` and type `/index`. After that just ask questions normally: Rika looks for matching passages, shows which files she checked, and names the file she used in her answer.
+Put PDF, Word (DOCX), PowerPoint (PPTX), TXT or Markdown files in `D:\Rika Bot\Documents` and type `/index`. After that just ask questions normally: Rika looks for matching passages, shows which files she checked, and names the file she used in her answer.
 
 - Rika can only read the folders listed in `DOCUMENT_FOLDERS` in `config.py` (by default just `Documents`). She never edits or deletes files.
 - Your documents are git-ignored, so they are not uploaded to GitHub.

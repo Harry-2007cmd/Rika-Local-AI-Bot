@@ -12,7 +12,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 INDEX_DIR = os.path.join(ROOT, "data")
 META_FILE = os.path.join(INDEX_DIR, "doc_index.json")
 VECTORS_FILE = os.path.join(INDEX_DIR, "doc_vectors.npy")
-SUPPORTED = {".pdf", ".txt", ".md", ".docx"}
+SUPPORTED = {".pdf", ".txt", ".md", ".docx", ".pptx"}
 
 # nomic-embed-text works best with these task prefixes
 DOC_PREFIX, QUERY_PREFIX = "search_document: ", "search_query: "
@@ -53,6 +53,16 @@ def read_pages(path):
 
         with pymupdf.open(path) as pdf:
             return [(i + 1, page.get_text()) for i, page in enumerate(pdf)]
+    if ext == ".pptx":
+        from pptx import Presentation
+
+        slides = []
+        for i, slide in enumerate(Presentation(path).slides):
+            texts = [shape.text_frame.text for shape in slide.shapes if shape.has_text_frame]
+            if slide.has_notes_slide:
+                texts.append(slide.notes_slide.notes_text_frame.text)
+            slides.append((i + 1, "\n".join(texts)))
+        return slides
     if ext == ".docx":
         import docx
 
@@ -127,7 +137,7 @@ class DocumentIndex:
         """Scan the allowed folders; embed only new or changed files."""
         found = {os.path.relpath(p, ROOT): p for p in find_files()}
         if not found:
-            log(f"(no documents found - put PDF/TXT/MD/DOCX files in: "
+            log(f"(no documents found - put PDF/DOCX/PPTX/TXT/MD files in: "
                 f"{', '.join(config.DOCUMENT_FOLDERS)})")
         keep = [i for i, c in enumerate(self.chunks)
                 if c["file"] in found and self.files.get(c["file"]) == os.path.getmtime(found[c["file"]])]
@@ -186,16 +196,28 @@ class DocumentIndex:
 
 def source_label(chunk):
     name = os.path.basename(chunk["file"])
-    return f"{name} p.{chunk['page']}" if chunk.get("page") else name
+    if not chunk.get("page"):
+        return name
+    unit = "slide" if name.lower().endswith(".pptx") else "p."
+    return f"{name} {unit}{chunk['page']}" if unit == "p." else f"{name} slide {chunk['page']}"
 
 
 def unique_sources(chunks):
-    seen = []
+    """One entry per file, with its pages: 'report.pdf (p.4, 7, 24)'."""
+    pages = {}
     for c in chunks:
-        label = source_label(c)
-        if label not in seen:
-            seen.append(label)
-    return seen
+        name = os.path.basename(c["file"])
+        pages.setdefault(name, [])
+        if c.get("page") and c["page"] not in pages[name]:
+            pages[name].append(c["page"])
+    out = []
+    for name, nums in pages.items():
+        if not nums:
+            out.append(name)
+        else:
+            unit = "slide " if name.lower().endswith(".pptx") else "p."
+            out.append(f"{name} ({unit}{', '.join(str(n) for n in sorted(nums))})")
+    return out
 
 
 def build_context(chunks):
