@@ -35,5 +35,6 @@ WHISPER_BEAM_SIZE = 5        # higher = more accurate, a little slower
 WHISPER_HINT = "Conversation with Rika, a personal AI assistant. Topics: Python, Ollama, database, PDF."
 
 # --- Voice output (text to speech, Piper) ---
-SPEAK_REPLIES = True
+SPEAK_IN_TEXT_MODE = False   # typing: Rika answers silently (use /mute to toggle)
+SPEAK_IN_VOICE_MODE = True   # talking: Rika speaks replies (say "mute" / "unmute")
 PIPER_VOICE = "voices/en_US-amy-medium.onnx"   # run `python download_voice.py` once

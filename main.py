@@ -1,8 +1,9 @@
 """Rika - chat in the terminal, by text or by voice.
 
 Commands: /voice  toggle voice input (speak instead of typing)
-          In voice mode say "text mode" to go back to typing, "goodbye" to quit
-          /mute   toggle spoken replies
+          In voice mode say "text mode" to go back to typing, "goodbye" to quit,
+          "mute" / "unmute" to turn spoken replies off / on
+          /mute   toggle spoken replies (separately for text mode and voice mode)
           /clear  reset the conversation
           /think  toggle Qwen3 thinking mode
           /exit   quit
@@ -25,15 +26,21 @@ SENTENCE_END = re.compile(r"(?<=[.!?])\s+|\n+")
 # Things you can say in voice mode (matched against the whole sentence).
 VOICE_OFF_PHRASES = {"text mode", "stop voice", "voice off", "exit voice mode", "stop listening"}
 QUIT_PHRASES = {"exit", "quit", "goodbye", "bye", "good bye"}
+MUTE_PHRASES = {"mute", "mute yourself", "be quiet", "stop talking", "stop speaking", "silent mode"}
+UNMUTE_PHRASES = {"unmute", "un mute", "unmute yourself", "start talking", "start speaking", "speak again"}
 
 
 def spoken_command(text):
-    """Return 'text', 'quit' or None for a transcribed sentence."""
+    """Return 'text', 'quit', 'mute', 'unmute' or None for a transcribed sentence."""
     t = re.sub(r"[^a-z ]", "", text.lower()).strip()
     if t in VOICE_OFF_PHRASES:
         return "text"
     if t in QUIT_PHRASES:
         return "quit"
+    if t in MUTE_PHRASES:
+        return "mute"
+    if t in UNMUTE_PHRASES:
+        return "unmute"
     return None
 
 
@@ -82,9 +89,13 @@ def main():
     history = []
     listener = speaker = None
     voice_mode = config.START_IN_VOICE_MODE
-    speak = config.SPEAK_REPLIES
+    # Spoken replies are remembered separately for each mode.
+    speak = {"text": config.SPEAK_IN_TEXT_MODE, "voice": config.SPEAK_IN_VOICE_MODE}
 
-    if speak or voice_mode:
+    def mode():
+        return "voice" if voice_mode else "text"
+
+    if speak[mode()] or voice_mode:
         speaker = load_speaker()
     if voice_mode:
         listener = load_listener()
@@ -104,6 +115,12 @@ def main():
                     continue
                 if cmd == "quit":
                     break
+                if cmd in ("mute", "unmute"):
+                    speak["voice"] = cmd == "unmute"
+                    if speak["voice"] and speaker is None:
+                        speaker = load_speaker()
+                    print(f"(spoken replies {'on' if speak['voice'] else 'off'})")
+                    continue
             else:
                 user = input("You: ").strip()
         except (EOFError, KeyboardInterrupt):
@@ -122,22 +139,25 @@ def main():
             print(f"(thinking mode {'on' if thinking else 'off'})")
             continue
         if user == "/mute":
-            speak = not speak
-            if speak and speaker is None:
+            speak[mode()] = not speak[mode()]
+            if speak[mode()] and speaker is None:
                 speaker = load_speaker()
-            print(f"(spoken replies {'on' if speak else 'off'})")
+            print(f"(spoken replies in {mode()} mode {'on' if speak[mode()] else 'off'})")
             continue
         if user == "/voice":
             if listener is None:
                 listener = load_listener()
             voice_mode = listener is not None and not voice_mode
-            print(f"(voice input {'on' if voice_mode else 'off'})")
+            if speak[mode()] and speaker is None:
+                speaker = load_speaker()
+            print(f"(voice input {'on' if voice_mode else 'off'}, "
+                  f"spoken replies {'on' if speak[mode()] else 'off'})")
             continue
 
         history.append({"role": "user", "content": user})
         print(f"{config.ASSISTANT_NAME}: ", end="", flush=True)
         try:
-            text = reply(client, history, thinking, speaker if speak else None)
+            text = reply(client, history, thinking, speaker if speak[mode()] else None)
         except Exception as err:
             history.pop()
             print(f"\n[error] {err}\nIs Ollama running and is '{config.MODEL}' installed?")
