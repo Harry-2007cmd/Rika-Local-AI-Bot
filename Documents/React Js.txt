@@ -1,0 +1,100 @@
+React Js
+
+Library for building user interfaces
+
+component based architecture
+
+used for building single page applications
+
+components can be effectively reused
+
+React Js and virtual DOM
+
+light weight in memory representation of the actual DOM
+
+react uses this virtual DOM to track changes in application state and efficiently update the actual DOM only  where necessary
+
+generates new virtual Dom to reflect the updated state
+
+compares new VDOM with previous using efficient diffing algorithm
+
+react applies only the necessary changes to the real Dom optimizing rendering performance
+
+the whole process for comparing using diffing algorithm and changing the real Dom is called Reconciliation
+
+
+use : npm create vite@latest to create a new project in vs and make sure its in cmd
+
+empty tag <></> is called fragment
+
+html tag is case sensitive so always write in lower case in react
+
+THE CSS FILE should have the name as component name like main.jsx will have main.css file and just import it in order to apply it
+
+Difference between npm and npx
+
+react uses npm
+dependency downloaded using npm downloads in the project folder only
+but the npx downloads them to the actual system folder
+
+
+
+Creating Components
+
+the name of the component should have a capital first character
+
+the function in the component should have the same name
+
+the code should be in the return statement
+
+in the end export default App should be written
+
+write rfce to get boiler plate code
+
+URL Routing
+
+create pages folder in src folder for making pages(screen)
+
+to add inline styling use style = {{ syles }} to add them
+
+Props in react 
+
+they are the arguments  passed into that function or component
+
+a component renders UI based on its props
+
+
+component has three states 
+
+mount 
+update 
+unmout
+
+# hooks in react
+
+useState() hook
+
+syntax for the use of useState
+
+const [variate , functionWhichwillchagnevariable] = useState(initial value)
+
+useEffect() hook
+
+can be used to handle lifecycle events , such as componentDIdMount , counpnentDidUpdate and componenetWill Unmount in a functional component
+
+it allows to perfrom side effects (tasks to perfrom outside component) like fetching data from api , modifying dom  , setting up timers 
+
+useEffect(()=>{},[]) mount 
+
+useEffect(()=>{},[dependency variable / array]) update 
+
+useEffect(() =>() =>{} , []) unmount 
+
+useContext() Hook 
+
+allows components to consume state or context without need for prop drilling whic can lead to cleaner and more maintaianble code
+
+used to provide a way to share values like themes , user
+
+
+
