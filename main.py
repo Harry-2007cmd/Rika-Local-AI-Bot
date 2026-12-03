@@ -126,27 +126,30 @@ def load_documents(client):
         return None
 
 
-def run_index(index, reason="scanning documents"):
-    """Scan the Documents folder. Returns True if it worked."""
+def run_index(index):
+    """Manual scan (/index): retries every file, including ones skipped before."""
     if index is None:
-        return False
-    print(f"({reason} ...)")
+        return
+    print("(scanning documents ...)")
     try:
+        index.unreadable = {}
         index.update()
-        return True
+        if config.AUTO_INDEX:
+            index.start_background(config.AUTO_INDEX_INTERVAL)   # restart if it had paused
     except Exception as err:
         print(f"[error] {err}\nIs '{config.EMBED_MODEL}' installed? Run: ollama pull {config.EMBED_MODEL}")
-        return False
 
 
-def auto_index(index):
-    """Update the index if files were added, changed or removed. Returns False if it failed."""
-    try:
-        if index is None or not index.is_stale():
-            return True
-    except Exception:
-        return True
-    return run_index(index, "new or changed documents found, updating")
+def show_notes(index):
+    """Print what the background scan did since last time (one short summary, plus any problems)."""
+    if index is None:
+        return
+    while not index.notes.empty():
+        for line in index.notes.get():
+            if line.startswith("(documents ready"):
+                print(line.replace("(documents ready", "(documents updated in the background"))
+            elif "skipped" in line or "no text" in line or "removed" in line or "paused" in line:
+                print(line)
 
 
 def list_documents(index):
@@ -196,20 +199,26 @@ def main():
 
     use_docs = config.USE_DOCUMENTS
     index = load_documents(client) if use_docs else None
-    auto_ok = config.AUTO_INDEX     # turns itself off for the session if indexing fails (e.g. Ollama is down)
-    if index is not None and auto_ok:
-        auto_ok = auto_index(index)
+    if index is not None and config.AUTO_INDEX:
+        index.start_background(config.AUTO_INDEX_INTERVAL)   # quiet, never blocks the chat
     if index is not None and index.chunks:
-        print(f"(documents: {len(index.files)} files indexed)")
+        print(f"(documents: {len(index.files)} files indexed; new files are picked up in the background)")
     elif index is not None:
-        print("(no documents indexed yet - put files in the Documents folder)")
+        print("(no documents indexed yet - put files in the Documents folder, they are picked up in the background)")
 
     print(f"{config.ASSISTANT_NAME} is ready ({config.MODEL}). Type /exit to quit, /voice to talk.\n")
     while True:
+        show_notes(index)
         try:
             if voice_mode:
                 print("You (voice):")
-                user = listener.listen()
+                if index:
+                    index.busy.set()      # background scan waits while the microphone / Whisper are in use
+                try:
+                    user = listener.listen()
+                finally:
+                    if index:
+                        index.busy.clear()
                 print(f"You said: {user}" if user else "(didn't catch anything)")
                 cmd = spoken_command(user)
                 if cmd == "text":
@@ -267,7 +276,7 @@ def main():
         if user == "/index":
             if index is None:
                 index = load_documents(client)
-            auto_ok = run_index(index) and config.AUTO_INDEX
+            run_index(index)
             continue
         if user in ("/docs on", "/docs off"):
             use_docs = user == "/docs on"
@@ -289,22 +298,28 @@ def main():
             continue
 
         history.append({"role": "user", "content": user})
-        if use_docs and auto_ok:
-            auto_ok = auto_index(index)
+        show_notes(index)
         context, sources, scores = find_context(index, user) if use_docs else (None, [], "")
         if sources:
             print(f"(checking your documents: {', '.join(sources)})")
             if config.SHOW_SCORES:
                 print(f"(match scores: {scores})")
         print(f"{config.ASSISTANT_NAME}: ", end="", flush=True)
+        if index:
+            index.busy.set()              # background scan waits while Rika is answering
         try:
             text = reply(client, history, thinking, speaker if speak[mode()] else None, context)
         except Exception as err:
             history.pop()
             print(f"\n[error] {err}\nIs Ollama running and is '{config.MODEL}' installed?")
             continue
+        finally:
+            if index:
+                index.busy.clear()
         history.append({"role": "assistant", "content": text})
 
+    if index:
+        index.stop()
     print("Bye!")
     return 0
 

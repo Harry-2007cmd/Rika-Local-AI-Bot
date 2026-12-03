@@ -3,6 +3,9 @@ chunks, embeds them with a local Ollama embedding model and finds the chunks
 that best match a question. Read-only: Rika never changes or deletes files."""
 import json
 import os
+import queue
+import threading
+import time
 
 import numpy as np
 
@@ -102,6 +105,13 @@ class DocumentIndex:
         self.files = {}            # relative path -> modified time
         self.unreadable = {}       # files with no text / read errors -> modified time (not retried until changed)
         self.vectors = np.zeros((0, 0), dtype=np.float32)
+        # background scanning
+        self.lock = threading.Lock()          # guards the swap of chunks + vectors
+        self.update_lock = threading.Lock()   # only one scan at a time
+        self.busy = threading.Event()         # set while Rika is listening or replying: the scan waits
+        self.notes = queue.SimpleQueue()      # messages from the background scan, shown at the next prompt
+        self._stop = threading.Event()
+        self._thread = None
         self._load()
 
     # -- saving / loading --
@@ -124,9 +134,11 @@ class DocumentIndex:
         np.save(VECTORS_FILE, self.vectors)
 
     # -- embeddings --
-    def _embed(self, texts):
+    def _embed(self, texts, polite=False):
         out = []
         for i in range(0, len(texts), 32):
+            while polite and self.busy.is_set() and not self._stop.is_set():
+                time.sleep(0.5)      # let the chat / speech models have the GPU first
             resp = self.client.embed(model=config.EMBED_MODEL, input=texts[i:i + 32])
             out.extend(resp["embeddings"])
         v = np.asarray(out, dtype=np.float32)
@@ -142,6 +154,55 @@ class DocumentIndex:
 
     def update(self, log=print):
         """Scan the allowed folders; embed only new or changed files."""
+        with self.update_lock:
+            self._update(log)
+
+    # -- background scanning --
+    def start_background(self, interval=5):
+        """Watch the folders in a background thread. Waits until files stop changing
+        (so half-copied files are not read) and until Rika is idle, then updates quietly."""
+        if self._thread is not None and self._thread.is_alive():
+            return
+        self._stop.clear()
+        self._thread = threading.Thread(target=self._watch, args=(interval,), daemon=True)
+        self._thread.start()
+
+    def stop(self):
+        self._stop.set()
+
+    def _signature(self):
+        sig = {}
+        for p in find_files():
+            try:
+                st = os.stat(p)
+                sig[os.path.relpath(p, ROOT)] = (st.st_mtime, st.st_size)
+            except OSError:
+                pass
+        return sig
+
+    def _watch(self, interval):
+        last = None
+        while not self._stop.wait(interval):
+            try:
+                if not self.is_stale():
+                    last = None
+                    continue
+                sig = self._signature()
+                if sig != last:          # still changing (or first sighting): check again next round
+                    last = sig
+                    continue
+                while self.busy.is_set() and not self._stop.is_set():
+                    time.sleep(0.5)
+                lines = []
+                self.update(log=lines.append)
+                self.notes.put(lines)
+                last = None
+            except Exception as err:
+                self.notes.put([f"(automatic document scan paused: {err}. "
+                                f"Is '{config.EMBED_MODEL}' installed? /index tries again)"])
+                return
+
+    def _update(self, log):
         found = {os.path.relpath(p, ROOT): p for p in find_files()}
         if not found:
             log(f"(no documents found - put PDF/DOCX/PPTX/TXT/MD files in: "
@@ -164,6 +225,7 @@ class DocumentIndex:
                 pages = read_pages(found[rel])
             except ModuleNotFoundError as err:
                 log(f"  skipped {rel}: {err} - run: pip install -r requirements.txt")
+                self.unreadable[rel] = os.path.getmtime(found[rel])
                 continue
             except Exception as err:
                 log(f"  skipped {rel}: {err}")
@@ -181,16 +243,18 @@ class DocumentIndex:
 
         if new_chunks:
             log(f"  embedding {len(new_chunks)} pieces with {config.EMBED_MODEL} ...")
-            new_vectors = self._embed([DOC_PREFIX + c["text"] for c in new_chunks])
+            new_vectors = self._embed([DOC_PREFIX + c["text"] for c in new_chunks], polite=True)
         else:
             new_vectors = None
 
         old_vectors = self.vectors[keep] if keep else None
         parts = [v for v in (old_vectors, new_vectors) if v is not None and len(v)]
-        self.vectors = np.vstack(parts) if parts else np.zeros((0, 0), dtype=np.float32)
-        self.chunks = [self.chunks[i] for i in keep] + new_chunks
-        indexed = {c["file"] for c in self.chunks}
-        self.files = {rel: os.path.getmtime(p) for rel, p in found.items() if rel in indexed}
+        vectors = np.vstack(parts) if parts else np.zeros((0, 0), dtype=np.float32)
+        chunks = [self.chunks[i] for i in keep] + new_chunks
+        indexed = {c["file"] for c in chunks}
+        with self.lock:            # swap everything at once so a search never sees a half-updated index
+            self.vectors, self.chunks = vectors, chunks
+            self.files = {rel: os.path.getmtime(p) for rel, p in found.items() if rel in indexed}
         self._save()
         for rel in removed:
             log(f"  removed {rel} (no longer in the folder)")
@@ -199,17 +263,21 @@ class DocumentIndex:
     # -- searching --
     def search(self, question):
         """Return the best matching chunks (each with a 'score'), best first."""
-        if not len(self.chunks):
+        with self.lock:
+            chunks, vectors = self.chunks, self.vectors
+        if not len(chunks):
             return []
         q = self._embed([QUERY_PREFIX + question])[0]
-        scores = self.vectors @ q
+        scores = vectors @ q
         best = np.argsort(-scores)[:config.SEARCH_TOP_K]
-        return [dict(self.chunks[i], score=float(scores[i]))
+        return [dict(chunks[i], score=float(scores[i]))
                 for i in best if scores[i] >= config.SEARCH_MIN_SCORE]
 
     def file_list(self):
         counts = {}
-        for c in self.chunks:
+        with self.lock:
+            chunks = self.chunks
+        for c in chunks:
             counts[c["file"]] = counts.get(c["file"], 0) + 1
         return sorted(counts.items())
 

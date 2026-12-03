@@ -60,7 +60,7 @@ Every typed command has a spoken version for voice mode. Say a spoken command on
 | `/mute` | "mute" / "unmute" | Turn spoken replies off / on. Remembered separately for text and voice mode |
 | `/think` | "think mode on" / "think mode off" | Turn thinking mode on / off (on = better answers, slower) |
 | `/clear` | "clear conversation", "start over" | Forget the current conversation |
-| `/index` | "update documents" | Scan the `Documents` folder now. Normally not needed, because Rika does this automatically (see below) |
+| `/index` | "update documents" | Scan the `Documents` folder now. Normally not needed, because Rika does this in the background (see below) |
 | `/docs` | "list documents" | List the indexed documents |
 | `/docs on` / `/docs off` | "documents on" / "documents off" | Use or ignore your documents when answering |
 | `/exit` | "goodbye", "quit" | Quit |
@@ -69,9 +69,10 @@ Spoken replies are **off** by default in text mode and **on** by default in voic
 
 ## Document search
 
-Put PDF, Word (DOCX), PowerPoint (PPTX), TXT or Markdown files in `D:\Rika Bot\Documents`. Rika scans the folder **automatically** when she starts and before each question, so new, changed or deleted files are picked up on their own (only the changed files are processed). Then just ask questions normally. Rika searches your files, shows which ones she checked, for example `(checking your documents: report.pdf (p.4, 7))`, and names the file in her answer. If your question has nothing to do with your files, she answers normally.
+Put PDF, Word (DOCX), PowerPoint (PPTX), TXT or Markdown files in `D:\Rika Bot\Documents`. Rika watches the folder **in the background**, so new, changed or deleted files are picked up on their own while you keep chatting (only the changed files are processed). Then just ask questions normally. Rika searches your files, shows which ones she checked, for example `(checking your documents: report.pdf (p.4, 7))`, and names the file in her answer. If your question has nothing to do with your files, she answers normally.
 
-- Set `AUTO_INDEX = False` in `config.py` if you prefer to scan by hand with `/index`. If automatic scanning fails (for example Ollama is not running), it switches itself off for that session and `/index` still works.
+- The background scan never interrupts you: it waits a few seconds until a file has finished copying, pauses while Rika is listening or answering, and only prints one short line such as `(documents updated in the background: 3 files, 40 pieces)` at your next prompt. A question asked while it is still working uses the documents indexed so far.
+- Set `AUTO_INDEX = False` in `config.py` to scan by hand with `/index` instead. If the background scan fails (for example Ollama is not running) it pauses and tells you once; `/index` restarts it.
 - She can only read the folders listed in `DOCUMENT_FOLDERS` in `config.py` (by default just `Documents`). She never edits or deletes files.
 - Your documents are git-ignored, so they are not uploaded to GitHub.
 - Scanned PDFs and images (no selectable text) are not supported yet.
@@ -91,7 +92,7 @@ All settings are in `config.py`:
 | `WHISPER_MODEL`, `WHISPER_DEVICE`, `WHISPER_BEAM_SIZE` | Speech recognition quality and speed |
 | `SPEAK_IN_TEXT_MODE`, `SPEAK_IN_VOICE_MODE` | Whether replies are spoken in each mode |
 | `PIPER_VOICE` | Which voice file she speaks with |
-| `AUTO_INDEX`, `USE_DOCUMENTS`, `DOCUMENT_FOLDERS`, `SEARCH_MIN_SCORE`, `SHOW_SCORES` | Document search settings |
+| `AUTO_INDEX`, `AUTO_INDEX_INTERVAL`, `USE_DOCUMENTS`, `DOCUMENT_FOLDERS`, `SEARCH_MIN_SCORE`, `SHOW_SCORES` | Document search settings |
 
 ## Troubleshooting
 

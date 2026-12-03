@@ -30,7 +30,8 @@ Demo to teacher: **14 Dec 2026**. Branch: `version-1`. Local folder: `D:\Rika Bo
 
 ## 3 Dec 2026 (evening)
 - Thinking mode on by default; every typed command now has a spoken version (added "clear conversation", "documents on/off"); README rewritten.
-- **Automatic indexing** (`AUTO_INDEX`): the Documents folder is checked at startup and before each question; only new, changed or deleted files are processed. Unreadable files are reported once, not on every scan. Turns itself off for the session if indexing fails.
+- **Automatic indexing in the background** (`AUTO_INDEX`, `AUTO_INDEX_INTERVAL`): a daemon thread watches the Documents folder; it waits until files stop changing, pauses while Rika is listening or replying, swaps the finished index in one step, and reports with a single line at the next prompt. Unreadable files are reported once. `/index` still works and restarts it.
+- **Design rule for all new features:** they run in the background and must never block or interrupt the chat. Wait for the user to be idle, stay quiet, report briefly at the next prompt, and fail without crashing.
 
 ## Status
 | Milestone | Status |
