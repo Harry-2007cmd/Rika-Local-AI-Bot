@@ -3,7 +3,7 @@
 # --- Model ---
 MODEL = "qwen3:4b"          # must match `ollama list`
 OLLAMA_HOST = "http://localhost:11434"
-THINKING = False            # Qwen3 "thinking" mode: off = fast replies (better for voice)
+THINKING = True             # Qwen3 "thinking" mode: on = better answers, slower (say "think mode off" or type /think for fast replies)
 
 # Generation options (kept modest for an RTX 3050 6 GB)
 TEMPERATURE = 0.7
