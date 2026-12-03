@@ -30,7 +30,7 @@ Commands inside the chat:
 
 | Command | What it does |
 |---|---|
-| `/voice` | Toggle voice input: press Enter, speak, press Enter again. In voice mode say "text mode" to go back to typing, "mute" / "unmute" to turn spoken replies off / on, "think mode on" / "think mode off" to switch thinking, "goodbye" to quit |
+| `/voice` | Toggle voice input: press Enter, speak, press Enter again. In voice mode say "text mode" to go back to typing, "mute" / "unmute" to turn spoken replies off / on, "think mode on" / "think mode off" to switch thinking, "goodbye" to quit. Every typed command below also has a spoken version, so you never need to leave voice mode |
 | `/mute` | Toggle spoken replies for the current mode (off by default in text mode, on in voice mode) |
 | `/index` | Scan the `Documents` folder (only new or changed files are processed). In voice mode say "update documents" |
 | `/docs` | List indexed documents. `/docs off` / `/docs on` stops or restarts using them. In voice mode say "list documents" |
@@ -53,6 +53,20 @@ Put PDF, Word (DOCX), PowerPoint (PPTX), TXT or Markdown files in `D:\Rika Bot\D
 - Your documents are git-ignored, so they are not uploaded to GitHub.
 - Scanned PDFs and images (no selectable text) are not supported yet.
 - If unrelated files keep showing up, raise `SEARCH_MIN_SCORE` in `config.py` (e.g. 0.6); if she misses things that are in your files, lower it (e.g. 0.4).
+
+### Spoken versions of every command (voice mode)
+| Typed | Say |
+|---|---|
+| `/mute` | "mute" / "unmute" |
+| `/think` | "think mode on" / "think mode off" |
+| `/clear` | "clear conversation" / "start over" |
+| `/index` | "update documents" |
+| `/docs` | "list documents" |
+| `/docs on` / `/docs off` | "documents on" / "documents off" |
+| `/voice` (turn off) | "text mode" |
+| `/exit` | "goodbye" / "quit" |
+
+Say the command on its own, not inside a longer sentence.
 
 ## Roadmap
 
