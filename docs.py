@@ -100,6 +100,7 @@ class DocumentIndex:
         self.client = client
         self.chunks = []           # list of {"file", "page", "text"}
         self.files = {}            # relative path -> modified time
+        self.unreadable = {}       # files with no text / read errors -> modified time (not retried until changed)
         self.vectors = np.zeros((0, 0), dtype=np.float32)
         self._load()
 
@@ -133,6 +134,12 @@ class DocumentIndex:
         return v / np.maximum(norms, 1e-9)
 
     # -- building --
+    def is_stale(self):
+        """Cheap check (no embedding): has anything in the folders been added, changed or removed?"""
+        found = {os.path.relpath(p, ROOT): os.path.getmtime(p) for p in find_files()}
+        known = {**self.files, **self.unreadable}
+        return found != known
+
     def update(self, log=print):
         """Scan the allowed folders; embed only new or changed files."""
         found = {os.path.relpath(p, ROOT): p for p in find_files()}
@@ -144,10 +151,14 @@ class DocumentIndex:
         removed = sorted(set(self.files) - set(found))
         indexed = {c["file"] for c in self.chunks}
         # new, changed, or never read successfully (e.g. a reader was missing last time)
+        previous_bad = self.unreadable
         changed = [rel for rel, p in found.items()
-                   if rel not in indexed or self.files.get(rel) != os.path.getmtime(p)]
+                   if (rel not in indexed or self.files.get(rel) != os.path.getmtime(p))
+                   and previous_bad.get(rel) != os.path.getmtime(p)]   # don't nag about the same unreadable file
 
         new_chunks = []
+        self.unreadable = {rel: m for rel, m in previous_bad.items()
+                           if rel in found and m == os.path.getmtime(found[rel])}
         for rel in changed:
             try:
                 pages = read_pages(found[rel])
@@ -156,12 +167,14 @@ class DocumentIndex:
                 continue
             except Exception as err:
                 log(f"  skipped {rel}: {err}")
+                self.unreadable[rel] = os.path.getmtime(found[rel])
                 continue
             pieces = [{"file": rel, "page": page, "text": t}
                       for page, text in pages
                       for t in split_text(text, config.CHUNK_SIZE, config.CHUNK_OVERLAP)]
             if not pieces:
                 log(f"  {rel}: no text found (scanned PDF or image? those are not supported)")
+                self.unreadable[rel] = os.path.getmtime(found[rel])
             else:
                 log(f"  {rel}: {len(pieces)} pieces")
             new_chunks.extend(pieces)

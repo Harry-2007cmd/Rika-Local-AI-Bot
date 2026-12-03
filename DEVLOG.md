@@ -28,6 +28,10 @@ Demo to teacher: **14 Dec 2026**. Branch: `version-1`. Local folder: `D:\Rika Bo
 ## 3 Dec 2026
 - **Milestone 3 tested on the PC:** slide and PDF questions found the right files (scores 0.71-0.80), "tell me a joke" used no documents. Fixed reasoning text leaking in `/think` mode (reply is held back until the reasoning ends). `SEARCH_MIN_SCORE` = 0.6.
 
+## 3 Dec 2026 (evening)
+- Thinking mode on by default; every typed command now has a spoken version (added "clear conversation", "documents on/off"); README rewritten.
+- **Automatic indexing** (`AUTO_INDEX`): the Documents folder is checked at startup and before each question; only new, changed or deleted files are processed. Unreadable files are reported once, not on every scan. Turns itself off for the session if indexing fails.
+
 ## Status
 | Milestone | Status |
 |---|---|

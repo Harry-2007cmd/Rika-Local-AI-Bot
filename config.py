@@ -40,6 +40,7 @@ SPEAK_IN_VOICE_MODE = True   # talking: Rika speaks replies (say "mute" / "unmut
 PIPER_VOICE = "voices/en_US-amy-medium.onnx"   # run `python download_voice.py` once
 
 # --- Documents (milestone 3) ---
+AUTO_INDEX = True                  # rescan the Documents folder on startup and before each question (new/changed files only)
 USE_DOCUMENTS = True               # search your documents before answering (/docs on|off)
 DOCUMENT_FOLDERS = ["Documents"]   # the ONLY folders Rika may read (inside the project folder)
 EMBED_MODEL = "nomic-embed-text"   # run once: ollama pull nomic-embed-text

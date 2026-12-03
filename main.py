@@ -126,14 +126,27 @@ def load_documents(client):
         return None
 
 
-def run_index(index):
+def run_index(index, reason="scanning documents"):
+    """Scan the Documents folder. Returns True if it worked."""
     if index is None:
-        return
-    print("(scanning documents ...)")
+        return False
+    print(f"({reason} ...)")
     try:
         index.update()
+        return True
     except Exception as err:
         print(f"[error] {err}\nIs '{config.EMBED_MODEL}' installed? Run: ollama pull {config.EMBED_MODEL}")
+        return False
+
+
+def auto_index(index):
+    """Update the index if files were added, changed or removed. Returns False if it failed."""
+    try:
+        if index is None or not index.is_stale():
+            return True
+    except Exception:
+        return True
+    return run_index(index, "new or changed documents found, updating")
 
 
 def list_documents(index):
@@ -183,10 +196,13 @@ def main():
 
     use_docs = config.USE_DOCUMENTS
     index = load_documents(client) if use_docs else None
+    auto_ok = config.AUTO_INDEX     # turns itself off for the session if indexing fails (e.g. Ollama is down)
+    if index is not None and auto_ok:
+        auto_ok = auto_index(index)
     if index is not None and index.chunks:
-        print(f"(documents: {len(index.files)} files indexed - /index to rescan)")
+        print(f"(documents: {len(index.files)} files indexed)")
     elif index is not None:
-        print("(no documents indexed yet - put files in the Documents folder and type /index)")
+        print("(no documents indexed yet - put files in the Documents folder)")
 
     print(f"{config.ASSISTANT_NAME} is ready ({config.MODEL}). Type /exit to quit, /voice to talk.\n")
     while True:
@@ -251,7 +267,7 @@ def main():
         if user == "/index":
             if index is None:
                 index = load_documents(client)
-            run_index(index)
+            auto_ok = run_index(index) and config.AUTO_INDEX
             continue
         if user in ("/docs on", "/docs off"):
             use_docs = user == "/docs on"
@@ -273,6 +289,8 @@ def main():
             continue
 
         history.append({"role": "user", "content": user})
+        if use_docs and auto_ok:
+            auto_ok = auto_index(index)
         context, sources, scores = find_context(index, user) if use_docs else (None, [], "")
         if sources:
             print(f"(checking your documents: {', '.join(sources)})")
