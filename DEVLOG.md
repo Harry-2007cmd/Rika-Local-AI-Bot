@@ -25,12 +25,15 @@ Demo to teacher: **14 Dec 2026**. Branch: `version-1`. Local folder: `D:\Rika Bo
 - Added voice commands for thinking mode: "think mode on" / "start thinking" and "think mode off" / "stop thinking" / "fast mode".
 - **Milestone 3 built (document search):** new `docs.py`. Reads PDF (PyMuPDF), DOCX (python-docx), PPTX (python-pptx, slides + speaker notes), TXT and MD from the allowed folders only (`DOCUMENT_FOLDERS`, default `Documents`); links pointing outside are refused. Text is split into ~800-character pieces, embedded with `nomic-embed-text` through Ollama and saved in `data/` (plain NumPy, no database needed). `/index` re-embeds only new or changed files and drops deleted ones. Each question searches the top 4 pieces (score >= 0.5); matching excerpts are given to the model for that one question only and the files checked are shown on screen. Commands: `/index`, `/docs`, `/docs on|off`; voice: "update documents", "list documents". Tested with sample files and a fake embedding model; real test on the user's PC still to do.
 
+## 3 Dec 2026
+- **Milestone 3 tested on the PC:** slide and PDF questions found the right files (scores 0.71-0.80), "tell me a joke" used no documents. Fixed reasoning text leaking in `/think` mode (reply is held back until the reasoning ends). `SEARCH_MIN_SCORE` = 0.6.
+
 ## Status
 | Milestone | Status |
 |---|---|
 | 1. Text chat | Done and tested |
 | 2. Voice loop | Done and tested (time to first spoken word still slow, parked) |
-| 3. Document / PDF search | Built and pushed; to be tested on the user's PC |
+| 3. Document / PDF search | Done and tested (PPTX, PDF, TXT; threshold 0.6 works, set SHOW_SCORES = False for the demo) |
 | 4. Tool calling / web search | Not started (6-8 Dec) |
 | 5. Permissions and memory | Not started (9-10 Dec) |
 | Polish, rehearsal | 11-13 Dec |
