@@ -1,77 +1,122 @@
 # Rika-Local-AI-Bot
 
-A fully local personal AI assistant (text and voice now, document search next). Runs on your own PC through Ollama, nothing leaves the machine.
+Rika is a fully local personal AI assistant. You can type or talk to her, she speaks her replies, and she can answer questions from your own documents. Everything runs on your own PC through Ollama, so nothing leaves the machine once the models are downloaded.
+
+**Status:** text chat, voice (speech in and out) and document search are done. Web search, permissions and memory are next (see the roadmap).
+
+## What Rika can do
+
+- Chat with `qwen3:4b`, with the last 20 messages remembered so follow-ups work.
+- Thinking mode (on by default): she reasons before answering for better answers. The reasoning is hidden; only the answer is shown.
+- Voice input with Whisper (`large-v3-turbo`) and spoken replies with Piper.
+- Answer questions from your PDF, Word, PowerPoint, TXT and Markdown files, and name the file (and page or slide) she used.
+- Every typed command also works as a spoken command, so you never have to leave voice mode.
 
 ## Setup (Windows)
 
+1. Install **Git**, **Python 3.11 or newer** (tick "Add Python to PATH") and **Ollama**.
+2. Clone the repo (use the `version-1` branch) and set up the environment:
+
 ```powershell
+cd D:\
+git clone -b version-1 https://github.com/Harry-2007cmd/Rika-Local-AI-Bot.git "Rika Bot"
 cd "D:\Rika Bot"
 python -m venv venv
 venv\Scripts\activate
-pip install -r requirements.txt
-python download_voice.py      # one time, downloads the Piper voice (~60 MB)
+pip install --no-cache-dir -r requirements.txt
+pip install --no-cache-dir -r requirements-gpu.txt   # optional: NVIDIA GPU for faster speech recognition
+python download_voice.py                              # one time, downloads the Piper voice (~60 MB)
 ```
 
-Make sure Ollama is running and both models are installed:
+If PowerShell blocks `activate`, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
+
+3. Download the two Ollama models:
 
 ```powershell
 ollama pull qwen3:4b
 ollama pull nomic-embed-text   # small model used for document search (~270 MB)
 ```
 
+The first time you use `/voice`, the Whisper speech model (about 1.6 GB) downloads into `models\huggingface` inside the project folder. After that everything works offline.
+
 ## Run
 
 ```powershell
+cd "D:\Rika Bot"
+venv\Scripts\activate
 python main.py
 ```
 
-Commands inside the chat:
+To get new code later: `git pull`, then `pip install -r requirements.txt` again.
 
+## Commands
 
-| Command | What it does |
-|---|---|
-| `/voice` | Toggle voice input: press Enter, speak, press Enter again. In voice mode say "text mode" to go back to typing, "mute" / "unmute" to turn spoken replies off / on, "think mode on" / "think mode off" to switch thinking, "goodbye" to quit. Every typed command below also has a spoken version, so you never need to leave voice mode |
-| `/mute` | Toggle spoken replies for the current mode (off by default in text mode, on in voice mode) |
-| `/index` | Scan the `Documents` folder (only new or changed files are processed). In voice mode say "update documents" |
-| `/docs` | List indexed documents. `/docs off` / `/docs on` stops or restarts using them. In voice mode say "list documents" |
-| `/clear` | Reset the conversation |
-| `/think` | Toggle Qwen3 thinking mode (in voice mode say "think mode on" / "think mode off") |
-| `/exit` | Quit |
+Every typed command has a spoken version for voice mode. Say a spoken command on its own, not inside a longer sentence.
 
-Settings (model, persona, Whisper size, voice file) live in `config.py`.
+| Typed | Say (in voice mode) | What it does |
+|---|---|---|
+| `/voice` | (type it to start) | Switch voice input on or off. Press Enter, speak, press Enter again |
+| | "text mode", "stop voice" | Go back to typing |
+| `/mute` | "mute" / "unmute" | Turn spoken replies off / on. Remembered separately for text and voice mode |
+| `/think` | "think mode on" / "think mode off" | Turn thinking mode on / off (on = better answers, slower) |
+| `/clear` | "clear conversation", "start over" | Forget the current conversation |
+| `/index` | "update documents" | Scan the `Documents` folder (only new or changed files are processed) |
+| `/docs` | "list documents" | List the indexed documents |
+| `/docs on` / `/docs off` | "documents on" / "documents off" | Use or ignore your documents when answering |
+| `/exit` | "goodbye", "quit" | Quit |
 
-### Keeping downloads off the C: drive
-Speech models are stored in `D:\Rika Bot\models\huggingface` (git-ignored). To also keep pip's temporary files off C: while installing, use `pip install --no-cache-dir -r requirements-gpu.txt`.
+Spoken replies are **off** by default in text mode and **on** by default in voice mode.
 
-### Better speech recognition
-The default is `large-v3-turbo` (about 1.6 GB, downloaded on first `/voice`). It uses your NVIDIA GPU if it can, otherwise the CPU. For GPU speed run `pip install -r requirements-gpu.txt`. If it is too slow or uses too much memory, set `WHISPER_MODEL = "small"` or `"medium"` in `config.py`.
+## Document search
 
-### Document search
-Put PDF, Word (DOCX), PowerPoint (PPTX), TXT or Markdown files in `D:\Rika Bot\Documents` and type `/index`. After that just ask questions normally: Rika looks for matching passages, shows which files she checked, and names the file she used in her answer.
+Put PDF, Word (DOCX), PowerPoint (PPTX), TXT or Markdown files in `D:\Rika Bot\Documents` and type `/index`. After that, just ask questions normally. Rika searches your files, shows which ones she checked, for example `(checking your documents: report.pdf (p.4, 7))`, and names the file in her answer. If your question has nothing to do with your files, she answers normally.
 
-- Rika can only read the folders listed in `DOCUMENT_FOLDERS` in `config.py` (by default just `Documents`). She never edits or deletes files.
+- She can only read the folders listed in `DOCUMENT_FOLDERS` in `config.py` (by default just `Documents`). She never edits or deletes files.
 - Your documents are git-ignored, so they are not uploaded to GitHub.
 - Scanned PDFs and images (no selectable text) are not supported yet.
-- If unrelated files keep showing up, raise `SEARCH_MIN_SCORE` in `config.py` (e.g. 0.6); if she misses things that are in your files, lower it (e.g. 0.4).
+- If unrelated files keep showing up, raise `SEARCH_MIN_SCORE` (default 0.6); if she misses things that are in your files, lower it (e.g. 0.4). Set `SHOW_SCORES = True` to see the match scores while tuning.
 
-### Spoken versions of every command (voice mode)
-| Typed | Say |
+## Settings
+
+All settings are in `config.py`:
+
+| Setting | Meaning |
 |---|---|
-| `/mute` | "mute" / "unmute" |
-| `/think` | "think mode on" / "think mode off" |
-| `/clear` | "clear conversation" / "start over" |
-| `/index` | "update documents" |
-| `/docs` | "list documents" |
-| `/docs on` / `/docs off` | "documents on" / "documents off" |
-| `/voice` (turn off) | "text mode" |
-| `/exit` | "goodbye" / "quit" |
+| `MODEL`, `OLLAMA_HOST` | Which Ollama model to use and where Ollama runs |
+| `THINKING` | Thinking mode on or off at startup |
+| `ASSISTANT_NAME`, `SYSTEM_PROMPT` | Rika's name and personality |
+| `MAX_HISTORY_MESSAGES`, `CONTEXT_WINDOW` | How much conversation she remembers |
+| `START_IN_VOICE_MODE`, `INPUT_DEVICE` | Start in voice mode; choose a microphone (list them with `python -m sounddevice`) |
+| `WHISPER_MODEL`, `WHISPER_DEVICE`, `WHISPER_BEAM_SIZE` | Speech recognition quality and speed |
+| `SPEAK_IN_TEXT_MODE`, `SPEAK_IN_VOICE_MODE` | Whether replies are spoken in each mode |
+| `PIPER_VOICE` | Which voice file she speaks with |
+| `USE_DOCUMENTS`, `DOCUMENT_FOLDERS`, `SEARCH_MIN_SCORE`, `SHOW_SCORES` | Document search settings |
 
-Say the command on its own, not inside a longer sentence.
+## Troubleshooting
+
+- **"Connection refused" or an error after your message:** Ollama isn't running. Open the Ollama app or run `ollama serve`, and check `ollama list` shows `qwen3:4b`.
+- **Voice is slow to start speaking:** set `WHISPER_MODEL = "small"` and `WHISPER_BEAM_SIZE = 1` in `config.py`. Thinking mode also adds delay; say "think mode off" for faster replies.
+- **Wrong microphone:** run `python -m sounddevice` and put the right device number in `INPUT_DEVICE`.
+- **Documents skipped with "No module named ...":** run `pip install -r requirements.txt`, then `/index` again.
+- **Keeping downloads off the C: drive:** speech models are stored in `models\huggingface` inside the project. Use `pip install --no-cache-dir` to keep pip's temporary files off C: too.
+
+## Project files
+
+| File | Purpose |
+|---|---|
+| `main.py` | The chat loop and all commands |
+| `brain.py` | Talks to the model and hides its reasoning text |
+| `docs.py` | Document reading, indexing and search |
+| `audio_io.py` | Microphone recording and speech-to-text |
+| `tts.py` | Text-to-speech |
+| `config.py` | All settings |
+| `download_voice.py` | One-time voice download |
+| `DEVLOG.md` | Development log and next steps |
 
 ## Roadmap
 
 1. Text chat loop (done)
 2. Voice loop: faster-whisper in, Piper out (done)
-3. Document / PDF search (this milestone)
-4. Tool calling (web search)
+3. Document / PDF search (done)
+4. Tool calling: web search (next)
 5. Permissions and memory
