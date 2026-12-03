@@ -4,7 +4,8 @@ Commands: /voice  toggle voice input (speak instead of typing)
           In voice mode say "text mode" to go back to typing, "goodbye" to quit,
           "mute" / "unmute" to turn spoken replies off / on,
           "think mode on" / "think mode off" to switch thinking mode,
-          "update documents" to rescan, "list documents" to hear what is indexed
+          "update documents" to rescan, "list documents" to hear what is indexed,
+          "clear conversation" to reset, "documents on" / "documents off" to use them or not
           /mute   toggle spoken replies (separately for text mode and voice mode)
           /clear  reset the conversation
           /think  toggle Qwen3 thinking mode
@@ -38,6 +39,12 @@ INDEX_PHRASES = {"update documents", "index documents", "scan documents", "updat
                  "reload documents", "refresh documents"}
 LIST_DOCS_PHRASES = {"list documents", "list my documents", "show documents", "what documents do you have",
                      "which documents do you have", "what files do you have"}
+CLEAR_PHRASES = {"clear", "clear conversation", "clear chat", "clear history", "reset conversation",
+                 "reset chat", "new conversation", "start over", "forget everything", "forget this conversation"}
+DOCS_ON_PHRASES = {"documents on", "turn on documents", "use documents", "use my documents", "document search on",
+                   "search documents", "enable documents", "start using documents"}
+DOCS_OFF_PHRASES = {"documents off", "turn off documents", "stop using documents", "dont use documents",
+                    "do not use documents", "document search off", "disable documents", "ignore documents"}
 THINK_OFF_PHRASES = {"think mode off", "thinking mode off", "turn off think mode", "turn off thinking mode",
                      "stop thinking", "fast mode", "disable thinking"}
 
@@ -61,6 +68,12 @@ def spoken_command(text):
         return "index"
     if t in LIST_DOCS_PHRASES:
         return "docs"
+    if t in CLEAR_PHRASES:
+        return "clear"
+    if t in DOCS_ON_PHRASES:
+        return "docs_on"
+    if t in DOCS_OFF_PHRASES:
+        return "docs_off"
     return None
 
 
@@ -134,19 +147,20 @@ def list_documents(index):
 
 
 def find_context(index, question):
-    """Search the documents; return (context text, list of sources) or (None, [])."""
+    """Search the documents; return (context text, sources, scores) or (None, [], "")."""
     if index is None or not index.chunks:
-        return None, []
+        return None, [], ""
     import docs
 
     try:
         hits = index.search(question)
     except Exception as err:
         print(f"(document search failed: {err})")
-        return None, []
+        return None, [], ""
     if not hits:
-        return None, []
-    return docs.build_context(hits), docs.unique_sources(hits)
+        return None, [], ""
+    return (docs.build_context(hits), docs.unique_sources(hits),
+            ", ".join(f"{h['score']:.2f}" for h in hits))
 
 
 def main():
@@ -200,6 +214,10 @@ def main():
                     continue
                 if cmd == "index":
                     user = "/index"
+                if cmd == "clear":
+                    user = "/clear"
+                if cmd in ("docs_on", "docs_off"):
+                    user = "/docs on" if cmd == "docs_on" else "/docs off"
                 if cmd == "docs":
                     summary = list_documents(index)
                     print(summary)
@@ -255,9 +273,11 @@ def main():
             continue
 
         history.append({"role": "user", "content": user})
-        context, sources = find_context(index, user) if use_docs else (None, [])
+        context, sources, scores = find_context(index, user) if use_docs else (None, [], "")
         if sources:
             print(f"(checking your documents: {', '.join(sources)})")
+            if config.SHOW_SCORES:
+                print(f"(match scores: {scores})")
         print(f"{config.ASSISTANT_NAME}: ", end="", flush=True)
         try:
             text = reply(client, history, thinking, speaker if speak[mode()] else None, context)
