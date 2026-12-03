@@ -46,4 +46,5 @@ EMBED_MODEL = "nomic-embed-text"   # run once: ollama pull nomic-embed-text
 CHUNK_SIZE = 800                   # characters per piece
 CHUNK_OVERLAP = 150                # characters shared between neighbouring pieces
 SEARCH_TOP_K = 4                   # how many pieces to give the model
-SEARCH_MIN_SCORE = 0.5             # 0-1; raise if unrelated files show up, lower if it misses
+SEARCH_MIN_SCORE = 0.6             # 0-1; raise if unrelated files show up, lower if it misses
+SHOW_SCORES = True                 # show match scores next to file names (for tuning; set False for the demo)

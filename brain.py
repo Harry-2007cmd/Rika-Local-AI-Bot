@@ -75,12 +75,29 @@ def stream_chunks(client, history, thinking, context=None):
         options={"temperature": config.TEMPERATURE, "num_ctx": config.CONTEXT_WINDOW},
     )
     stripper = ThinkStripper()
+    separated = False            # Ollama delivered the reasoning in its own field
+    pending, released = "", not thinking
     for chunk in stream:
-        text = chunk["message"]["content"]  # reasoning, if any, is in message.thinking
-        if text:
-            visible = stripper.feed(text)
-            if visible:
-                yield visible
+        msg = chunk["message"]
+        if msg.get("thinking"):
+            separated = True
+        text = msg["content"]
+        if not text:
+            continue
+        if not released and not separated:
+            # Thinking mode, reasoning mixed into the text and possibly missing its
+            # opening tag: hold everything back until the closing tag shows up.
+            pending += text
+            if CLOSE_TAG not in pending:
+                continue
+            text, pending, released = pending.split(CLOSE_TAG, 1)[1], "", True
+        visible = stripper.feed(text)
+        if visible:
+            yield visible
+    if pending:                  # the model never used think tags: show what it said
+        shown = stripper.feed(pending)
+        if shown:
+            yield shown
     tail = stripper.flush()
     if tail:
         yield tail

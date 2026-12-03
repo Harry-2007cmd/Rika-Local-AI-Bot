@@ -134,19 +134,20 @@ def list_documents(index):
 
 
 def find_context(index, question):
-    """Search the documents; return (context text, list of sources) or (None, [])."""
+    """Search the documents; return (context text, sources, scores) or (None, [], "")."""
     if index is None or not index.chunks:
-        return None, []
+        return None, [], ""
     import docs
 
     try:
         hits = index.search(question)
     except Exception as err:
         print(f"(document search failed: {err})")
-        return None, []
+        return None, [], ""
     if not hits:
-        return None, []
-    return docs.build_context(hits), docs.unique_sources(hits)
+        return None, [], ""
+    return (docs.build_context(hits), docs.unique_sources(hits),
+            ", ".join(f"{h['score']:.2f}" for h in hits))
 
 
 def main():
@@ -255,9 +256,11 @@ def main():
             continue
 
         history.append({"role": "user", "content": user})
-        context, sources = find_context(index, user) if use_docs else (None, [])
+        context, sources, scores = find_context(index, user) if use_docs else (None, [], "")
         if sources:
             print(f"(checking your documents: {', '.join(sources)})")
+            if config.SHOW_SCORES:
+                print(f"(match scores: {scores})")
         print(f"{config.ASSISTANT_NAME}: ", end="", flush=True)
         try:
             text = reply(client, history, thinking, speaker if speak[mode()] else None, context)
