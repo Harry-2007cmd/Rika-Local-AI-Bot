@@ -33,6 +33,9 @@ Demo to teacher: **14 Dec 2026**. Branch: `version-1`. Local folder: `D:\Rika Bo
 - **Automatic indexing in the background** (`AUTO_INDEX`, `AUTO_INDEX_INTERVAL`): a daemon thread watches the Documents folder; it waits until files stop changing, pauses while Rika is listening or replying, swaps the finished index in one step, and reports with a single line at the next prompt. Unreadable files are reported once. `/index` still works and restarts it.
 - **Design rule for all new features:** they run in the background and must never block or interrupt the chat. Wait for the user to be idle, stay quiet, report briefly at the next prompt, and fail without crashing.
 
+## 4 Dec 2026
+- **Milestone 4 built (web search):** new `websearch.py` (DuckDuckGo via `ddgs`, no account). Uses Qwen3 tool calling: the model decides when to call `web_search`; Rika shows `(searching the web: ...)` and `(read: sites)`, then answers and names the sites. Up to 2 searches per question. `/web on|off` and voice "web on" / "web off". Failure (no internet) is reported, not crashed. Tested with a stand-in model and search; the live search could not be tested from the build environment, so it needs a real test on the PC.
+
 ## Status
 | Milestone | Status |
 |---|---|

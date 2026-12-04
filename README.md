@@ -1,8 +1,8 @@
 # Rika-Local-AI-Bot
 
-Rika is a fully local personal AI assistant. You can type or talk to her, she speaks her replies, and she can answer questions from your own documents. Everything runs on your own PC through Ollama, so nothing leaves the machine once the models are downloaded.
+Rika is a fully local personal AI assistant. You can type or talk to her, she speaks her replies, and she can answer questions from your own documents. The chat model, speech and document search all run on your own PC through Ollama. The only thing that ever goes online is a short search query when Rika uses web search, and you can switch that off.
 
-**Status:** text chat, voice (speech in and out) and document search are done. Web search, permissions and memory are next (see the roadmap).
+**Status:** text chat, voice (speech in and out), document search and web search are done. Permissions and memory are next (see the roadmap).
 
 ## What Rika can do
 
@@ -10,6 +10,7 @@ Rika is a fully local personal AI assistant. You can type or talk to her, she sp
 - Thinking mode (on by default): she reasons before answering for better answers. The reasoning is hidden; only the answer is shown.
 - Voice input with Whisper (`large-v3-turbo`) and spoken replies with Piper.
 - Answer questions from your PDF, Word, PowerPoint, TXT and Markdown files, and name the file (and page or slide) she used.
+- Look things up on the web (DuckDuckGo) when a question needs current information, and name the websites she used.
 - Every typed command also works as a spoken command, so you never have to leave voice mode.
 
 ## Setup (Windows)
@@ -63,9 +64,19 @@ Every typed command has a spoken version for voice mode. Say a spoken command on
 | `/index` | "update documents" | Scan the `Documents` folder now. Normally not needed, because Rika does this in the background (see below) |
 | `/docs` | "list documents" | List the indexed documents |
 | `/docs on` / `/docs off` | "documents on" / "documents off" | Use or ignore your documents when answering |
+| `/web on` / `/web off` | "web on" / "web off" | Allow or block web search (off = fully offline) |
 | `/exit` | "goodbye", "quit" | Quit |
 
 Spoken replies are **off** by default in text mode and **on** by default in voice mode.
+
+## Web search
+
+Rika decides by herself when a question needs the internet, for example news, weather, sports scores or prices. She shows a line such as `(searching the web: weather in Delhi)` and `(read: weather.com, imd.gov.in)`, then answers and names the websites. Casual chat, your own documents and well-known facts never use the web.
+
+- Only the search query is sent online, never your documents or conversation. Say "web off" (or type `/web off`) to keep Rika completely offline.
+- If there is no internet she says so instead of guessing.
+- She searches at most twice per question (`MAX_TOOL_ROUNDS`). Web search needs `pip install -r requirements.txt` (adds the `ddgs` package).
+- Small models sometimes search when they don't need to, or skip a search they should do. If that happens, ask again with "search the web for ...".
 
 ## Document search
 
@@ -92,6 +103,7 @@ All settings are in `config.py`:
 | `WHISPER_MODEL`, `WHISPER_DEVICE`, `WHISPER_BEAM_SIZE` | Speech recognition quality and speed |
 | `SPEAK_IN_TEXT_MODE`, `SPEAK_IN_VOICE_MODE` | Whether replies are spoken in each mode |
 | `PIPER_VOICE` | Which voice file she speaks with |
+| `USE_WEB`, `WEB_RESULTS`, `WEB_TIMEOUT`, `MAX_TOOL_ROUNDS` | Web search settings |
 | `AUTO_INDEX`, `AUTO_INDEX_INTERVAL`, `USE_DOCUMENTS`, `DOCUMENT_FOLDERS`, `SEARCH_MIN_SCORE`, `SHOW_SCORES` | Document search settings |
 
 ## Troubleshooting
@@ -99,6 +111,7 @@ All settings are in `config.py`:
 - **"Connection refused" or an error after your message:** Ollama isn't running. Open the Ollama app or run `ollama serve`, and check `ollama list` shows `qwen3:4b`.
 - **Voice is slow to start speaking:** set `WHISPER_MODEL = "small"` and `WHISPER_BEAM_SIZE = 1` in `config.py`. Thinking mode also adds delay; say "think mode off" for faster replies.
 - **Wrong microphone:** run `python -m sounddevice` and put the right device number in `INPUT_DEVICE`.
+- **Web search says "no internet":** check your connection; `ddgs` also needs `pip install -r requirements.txt`. Say "web off" to stay offline.
 - **Documents skipped with "No module named ...":** run `pip install -r requirements.txt`, then `/index` again.
 - **Keeping downloads off the C: drive:** speech models are stored in `models\huggingface` inside the project. Use `pip install --no-cache-dir` to keep pip's temporary files off C: too.
 
@@ -109,6 +122,7 @@ All settings are in `config.py`:
 | `main.py` | The chat loop and all commands |
 | `brain.py` | Talks to the model and hides its reasoning text |
 | `docs.py` | Document reading, indexing and search |
+| `websearch.py` | Web search tool |
 | `audio_io.py` | Microphone recording and speech-to-text |
 | `tts.py` | Text-to-speech |
 | `config.py` | All settings |
@@ -120,5 +134,5 @@ All settings are in `config.py`:
 1. Text chat loop (done)
 2. Voice loop: faster-whisper in, Piper out (done)
 3. Document / PDF search (done)
-4. Tool calling: web search (next)
-5. Permissions and memory
+4. Tool calling: web search (done)
+5. Permissions and memory (next)

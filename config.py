@@ -39,6 +39,12 @@ SPEAK_IN_TEXT_MODE = False   # typing: Rika answers silently (use /mute to toggl
 SPEAK_IN_VOICE_MODE = True   # talking: Rika speaks replies (say "mute" / "unmute")
 PIPER_VOICE = "voices/en_US-amy-medium.onnx"   # run `python download_voice.py` once
 
+# --- Web search (milestone 4) ---
+USE_WEB = True                     # Rika may look things up online when a question needs it (/web on|off)
+WEB_RESULTS = 5                    # how many search results to read
+WEB_TIMEOUT = 8                    # seconds to wait for the search
+MAX_TOOL_ROUNDS = 2                # most searches per question
+
 # --- Documents (milestone 3) ---
 AUTO_INDEX = True                  # watch the Documents folder in the background and index new/changed files
 AUTO_INDEX_INTERVAL = 5            # seconds between checks; a file must be unchanged for one check before it is read

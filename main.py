@@ -5,12 +5,14 @@ Commands: /voice  toggle voice input (speak instead of typing)
           "mute" / "unmute" to turn spoken replies off / on,
           "think mode on" / "think mode off" to switch thinking mode,
           "update documents" to rescan, "list documents" to hear what is indexed,
-          "clear conversation" to reset, "documents on" / "documents off" to use them or not
+          "clear conversation" to reset, "documents on" / "documents off" to use them or not,
+          "web on" / "web off" to allow or block web search
           /mute   toggle spoken replies (separately for text mode and voice mode)
           /clear  reset the conversation
           /think  toggle Qwen3 thinking mode
           /index  scan the Documents folder (new or changed files only)
           /docs   list indexed documents;  /docs on | /docs off  use them or not
+          /web on | /web off  allow or block web search (off = fully offline)
           /exit   quit
 """
 import os
@@ -41,6 +43,10 @@ LIST_DOCS_PHRASES = {"list documents", "list my documents", "show documents", "w
                      "which documents do you have", "what files do you have"}
 CLEAR_PHRASES = {"clear", "clear conversation", "clear chat", "clear history", "reset conversation",
                  "reset chat", "new conversation", "start over", "forget everything", "forget this conversation"}
+WEB_ON_PHRASES = {"web on", "web search on", "internet on", "turn on web search", "turn on the internet",
+                  "enable web search", "go online", "online mode"}
+WEB_OFF_PHRASES = {"web off", "web search off", "internet off", "turn off web search", "turn off the internet",
+                   "disable web search", "go offline", "offline mode", "stop searching the web"}
 DOCS_ON_PHRASES = {"documents on", "turn on documents", "use documents", "use my documents", "document search on",
                    "search documents", "enable documents", "start using documents"}
 DOCS_OFF_PHRASES = {"documents off", "turn off documents", "stop using documents", "dont use documents",
@@ -70,6 +76,10 @@ def spoken_command(text):
         return "docs"
     if t in CLEAR_PHRASES:
         return "clear"
+    if t in WEB_ON_PHRASES:
+        return "web_on"
+    if t in WEB_OFF_PHRASES:
+        return "web_off"
     if t in DOCS_ON_PHRASES:
         return "docs_on"
     if t in DOCS_OFF_PHRASES:
@@ -77,10 +87,16 @@ def spoken_command(text):
     return None
 
 
-def reply(client, history, thinking, speaker, context=None):
+def notice(message):
+    """Show a status line (e.g. a web search) in place of the half-printed 'Rika:' prompt."""
+    print("\r\033[K" + message, flush=True)
+    print(f"{config.ASSISTANT_NAME}: ", end="", flush=True)
+
+
+def reply(client, history, thinking, speaker, context=None, use_web=False):
     """Stream the reply to the screen and speak it sentence by sentence."""
     full, buffer = [], ""
-    for text in brain.stream_chunks(client, history, thinking, context):
+    for text in brain.stream_chunks(client, history, thinking, context, use_web, notice):
         print(text, end="", flush=True)
         full.append(text)
         if speaker:
@@ -198,6 +214,7 @@ def main():
         voice_mode = listener is not None
 
     use_docs = config.USE_DOCUMENTS
+    use_web = config.USE_WEB
     index = load_documents(client) if use_docs else None
     if index is not None and config.AUTO_INDEX:
         index.start_background(config.AUTO_INDEX_INTERVAL)   # quiet, never blocks the chat
@@ -241,6 +258,8 @@ def main():
                     user = "/index"
                 if cmd == "clear":
                     user = "/clear"
+                if cmd in ("web_on", "web_off"):
+                    user = "/web on" if cmd == "web_on" else "/web off"
                 if cmd in ("docs_on", "docs_off"):
                     user = "/docs on" if cmd == "docs_on" else "/docs off"
                 if cmd == "docs":
@@ -278,6 +297,10 @@ def main():
                 index = load_documents(client)
             run_index(index)
             continue
+        if user in ("/web on", "/web off"):
+            use_web = user == "/web on"
+            print(f"(web search {'on' if use_web else 'off - fully offline'})")
+            continue
         if user in ("/docs on", "/docs off"):
             use_docs = user == "/docs on"
             if use_docs and index is None:
@@ -308,7 +331,7 @@ def main():
         if index:
             index.busy.set()              # background scan waits while Rika is answering
         try:
-            text = reply(client, history, thinking, speaker if speak[mode()] else None, context)
+            text = reply(client, history, thinking, speaker if speak[mode()] else None, context, use_web)
         except Exception as err:
             history.pop()
             print(f"\n[error] {err}\nIs Ollama running and is '{config.MODEL}' installed?")

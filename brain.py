@@ -58,22 +58,31 @@ class ThinkStripper:
         return text
 
 
-def build_messages(history, context=None):
+def build_messages(history, context=None, use_web=False):
     recent = [dict(m) for m in history[-config.MAX_HISTORY_MESSAGES:]]
     if context and recent:
         # put document excerpts right before the question they belong to
         recent.insert(len(recent) - 1, {"role": "system", "content": context})
-    return [{"role": "system", "content": config.SYSTEM_PROMPT}] + recent
+    system = config.SYSTEM_PROMPT
+    if use_web:
+        import websearch
+
+        system += websearch.WEB_HINT
+    return [{"role": "system", "content": system}] + recent
 
 
-def stream_chunks(client, history, thinking, context=None):
-    stream = client.chat(
+def _stream_once(client, messages, thinking, tools, calls):
+    """Stream one model turn: yields visible text; tool calls the model makes go into `calls`."""
+    kwargs = dict(
         model=config.MODEL,
-        messages=build_messages(history, context),
+        messages=messages,
         stream=True,
         think=thinking,
         options={"temperature": config.TEMPERATURE, "num_ctx": config.CONTEXT_WINDOW},
     )
+    if tools:
+        kwargs["tools"] = tools
+    stream = client.chat(**kwargs)
     stripper = ThinkStripper()
     separated = False            # Ollama delivered the reasoning in its own field
     pending, released = "", not thinking
@@ -81,6 +90,7 @@ def stream_chunks(client, history, thinking, context=None):
         msg = chunk["message"]
         if msg.get("thinking"):
             separated = True
+        calls.extend(msg.get("tool_calls") or [])
         text = msg["content"]
         if not text:
             continue
@@ -94,13 +104,37 @@ def stream_chunks(client, history, thinking, context=None):
         visible = stripper.feed(text)
         if visible:
             yield visible
-    if pending:                  # the model never used think tags: show what it said
+    if pending and not calls:    # the model never used think tags: show what it said
         shown = stripper.feed(pending)
         if shown:
             yield shown
     tail = stripper.flush()
-    if tail:
+    if tail and not calls:
         yield tail
+
+
+def stream_chunks(client, history, thinking, context=None, use_web=False, notify=print):
+    """Stream Rika's reply. If web search is on and the model asks for it, run the search
+    and let the model continue with the results."""
+    messages = build_messages(history, context, use_web)
+    tools = None
+    if use_web:
+        import websearch
+
+        tools = [websearch.TOOL]
+    for turn in range(config.MAX_TOOL_ROUNDS + 1):
+        calls = []
+        last = turn == config.MAX_TOOL_ROUNDS      # no more searches after the last allowed round
+        yield from _stream_once(client, messages, thinking, None if last else tools, calls)
+        if not calls:
+            return
+        messages.append({"role": "assistant", "content": "", "tool_calls": [
+            {"function": {"name": c["function"]["name"], "arguments": dict(c["function"]["arguments"] or {})}}
+            for c in calls]})
+        for c in calls:
+            name, args = c["function"]["name"], dict(c["function"]["arguments"] or {})
+            messages.append({"role": "tool", "tool_name": name,
+                             "content": websearch.run_tool(name, args, notify)})
 
 
 def make_client():
