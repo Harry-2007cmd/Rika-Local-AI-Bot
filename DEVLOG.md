@@ -42,14 +42,14 @@ Demo to teacher: **14 Dec 2026**. Branch: `version-1`. Local folder: `D:\Rika Bo
 | 1. Text chat | Done and tested |
 | 2. Voice loop | Done and tested (time to first spoken word still slow, parked) |
 | 3. Document / PDF search | Done and tested (PPTX, PDF, TXT; threshold 0.6 works, set SHOW_SCORES = False for the demo) |
-| 4. Tool calling / web search | Not started (6-8 Dec) |
+| 4. Tool calling / web search | Built and pushed; to be tested on the user's PC |
 | 5. Permissions and memory | Not started (9-10 Dec) |
 | Polish, rehearsal | 11-13 Dec |
 
 ## Next time
 1. On the PC: `git pull`, `pip install -r requirements.txt`, `ollama pull nomic-embed-text`, put a few files in `Documents`, `/index`, ask questions about them.
 2. Tune `SEARCH_MIN_SCORE` if unrelated files show up or relevant ones are missed.
-3. Then milestone 4: web search (DuckDuckGo) with tool calling.
+3. Test milestone 4 on the PC (web search), then milestone 5: permissions and memory.
 4. Later (polish week): reduce time to first spoken word — try `WHISPER_MODEL = "small"`/`"medium"`, `WHISPER_BEAM_SIZE = 1`, and keep the model warm at startup.
 
 ## Notes
