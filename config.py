@@ -41,8 +41,19 @@ PIPER_VOICE = "voices/en_US-amy-medium.onnx"   # run `python download_voice.py` 
 
 # --- Web search (milestone 4) ---
 USE_WEB = True                     # Rika may look things up online when a question needs it (/web on|off)
-WEB_RESULTS = 5                    # how many search results to read
-WEB_TIMEOUT = 8                    # seconds to wait for the search
+WEB_BACKENDS = ["google", "bing", "brave", "duckduckgo", "yahoo"]   # tried in this order until one works
+WEB_FETCH = 10                     # results collected from the search engine
+WEB_TOP = 4                        # results kept after filtering and ranking
+WEB_READ_PAGES = 2                 # how many of the best pages Rika opens to read
+WEB_EXCERPT_CHARS = 900            # text taken from each opened page
+WEB_TIMEOUT = 8                    # seconds to wait for one search engine
+WEB_TOTAL_TIMEOUT = 20             # give up trying engines after this many seconds
+WEB_PAGE_TIMEOUT = 6               # seconds to wait for a page
+WEB_CACHE_SECONDS = 600            # repeat searches within 10 minutes reuse the earlier result
+WEB_W_RELEVANCE, WEB_W_TRUST, WEB_W_ENGINE = 0.5, 0.3, 0.2   # ranking weights (relevance, site trust, engine order)
+WEB_MIN_RELEVANCE = 0.15           # results less relevant than this are dropped
+TRUSTED_DOMAINS = []               # your own extra trusted sites, e.g. ["chitkara.edu.in"]
+BLOCKED_DOMAINS = []               # sites Rika must never use
 MAX_TOOL_ROUNDS = 2                # most searches per question
 
 # --- Documents (milestone 3) ---

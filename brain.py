@@ -122,6 +122,13 @@ def stream_chunks(client, history, thinking, context=None, use_web=False, notify
         import websearch
 
         tools = [websearch.TOOL]
+        # Obvious cases ("google ...", "latest news ...", weather) are searched right away,
+        # because a small model does not always decide to call the search tool by itself.
+        plan = websearch.plan_search(history[-1]["content"]) if history else None
+        if plan:
+            found = websearch.web_search(plan[0], plan[1], notify, client)
+            messages.insert(len(messages) - 1, {"role": "system", "content": found})
+            tools = None
     for turn in range(config.MAX_TOOL_ROUNDS + 1):
         calls = []
         last = turn == config.MAX_TOOL_ROUNDS      # no more searches after the last allowed round
@@ -134,7 +141,7 @@ def stream_chunks(client, history, thinking, context=None, use_web=False, notify
         for c in calls:
             name, args = c["function"]["name"], dict(c["function"]["arguments"] or {})
             messages.append({"role": "tool", "tool_name": name,
-                             "content": websearch.run_tool(name, args, notify)})
+                             "content": websearch.run_tool(name, args, notify, client)})
 
 
 def make_client():

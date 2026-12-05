@@ -36,6 +36,9 @@ Demo to teacher: **14 Dec 2026**. Branch: `version-1`. Local folder: `D:\Rika Bo
 ## 4 Dec 2026
 - **Milestone 4 built (web search):** new `websearch.py` (DuckDuckGo via `ddgs`, no account). Uses Qwen3 tool calling: the model decides when to call `web_search`; Rika shows `(searching the web: ...)` and `(read: sites)`, then answers and names the sites. Up to 2 searches per question. `/web on|off` and voice "web on" / "web off". Failure (no internet) is reported, not crashed. Tested with a stand-in model and search; the live search could not be tested from the build environment, so it needs a real test on the PC.
 
+## 5 Dec 2026
+- **Web search reworked** (the DuckDuckGo-only version did not work for the user). Google first, then Bing/Brave/DuckDuckGo/Yahoo as fallbacks (Google's official Custom Search API is closed to new users and ends 1 Jan 2027, so `ddgs` scraping is used). Pipeline: filter spam/social sites -> authenticity score (trusted domains) -> relevance (nomic-embed-text, keyword fallback) -> rank -> read the top 2 pages -> answer with named sources. Extras: freshness filter, 10-minute cache, automatic search for obvious questions ("google ...", weather, news, latest) because qwen3:4b does not always call the tool, `/web test` diagnostics with the real error per engine. Tested with stand-in engines and pages; live search could not be run from the build environment.
+
 ## Status
 | Milestone | Status |
 |---|---|

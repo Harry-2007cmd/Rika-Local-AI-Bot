@@ -6,13 +6,14 @@ Commands: /voice  toggle voice input (speak instead of typing)
           "think mode on" / "think mode off" to switch thinking mode,
           "update documents" to rescan, "list documents" to hear what is indexed,
           "clear conversation" to reset, "documents on" / "documents off" to use them or not,
-          "web on" / "web off" to allow or block web search
+          "web on" / "web off" to allow or block web search, "test web search" to check it
           /mute   toggle spoken replies (separately for text mode and voice mode)
           /clear  reset the conversation
           /think  toggle Qwen3 thinking mode
           /index  scan the Documents folder (new or changed files only)
           /docs   list indexed documents;  /docs on | /docs off  use them or not
           /web on | /web off  allow or block web search (off = fully offline)
+          /web test  check which search engines work
           /exit   quit
 """
 import os
@@ -45,6 +46,7 @@ CLEAR_PHRASES = {"clear", "clear conversation", "clear chat", "clear history", "
                  "reset chat", "new conversation", "start over", "forget everything", "forget this conversation"}
 WEB_ON_PHRASES = {"web on", "web search on", "internet on", "turn on web search", "turn on the internet",
                   "enable web search", "go online", "online mode"}
+WEB_TEST_PHRASES = {"test web search", "test web", "test the web", "check web search", "web test", "test internet"}
 WEB_OFF_PHRASES = {"web off", "web search off", "internet off", "turn off web search", "turn off the internet",
                    "disable web search", "go offline", "offline mode", "stop searching the web"}
 DOCS_ON_PHRASES = {"documents on", "turn on documents", "use documents", "use my documents", "document search on",
@@ -80,6 +82,8 @@ def spoken_command(text):
         return "web_on"
     if t in WEB_OFF_PHRASES:
         return "web_off"
+    if t in WEB_TEST_PHRASES:
+        return "web_test"
     if t in DOCS_ON_PHRASES:
         return "docs_on"
     if t in DOCS_OFF_PHRASES:
@@ -258,6 +262,8 @@ def main():
                     user = "/index"
                 if cmd == "clear":
                     user = "/clear"
+                if cmd == "web_test":
+                    user = "/web test"
                 if cmd in ("web_on", "web_off"):
                     user = "/web on" if cmd == "web_on" else "/web off"
                 if cmd in ("docs_on", "docs_off"):
@@ -296,6 +302,15 @@ def main():
             if index is None:
                 index = load_documents(client)
             run_index(index)
+            continue
+        if user == "/web test":
+            print("(testing web search engines ...)")
+            try:
+                import websearch
+
+                websearch.diagnose(client)
+            except Exception as err:
+                print(f"[error] {err}")
             continue
         if user in ("/web on", "/web off"):
             use_web = user == "/web on"

@@ -10,7 +10,7 @@ Rika is a fully local personal AI assistant. You can type or talk to her, she sp
 - Thinking mode (on by default): she reasons before answering for better answers. The reasoning is hidden; only the answer is shown.
 - Voice input with Whisper (`large-v3-turbo`) and spoken replies with Piper.
 - Answer questions from your PDF, Word, PowerPoint, TXT and Markdown files, and name the file (and page or slide) she used.
-- Look things up on the web (DuckDuckGo) when a question needs current information, and name the websites she used.
+- Look things up on the web (Google first, other engines as backup), filter and rank the results by trust and relevance, and name the websites she used.
 - Every typed command also works as a spoken command, so you never have to leave voice mode.
 
 ## Setup (Windows)
@@ -65,18 +65,30 @@ Every typed command has a spoken version for voice mode. Say a spoken command on
 | `/docs` | "list documents" | List the indexed documents |
 | `/docs on` / `/docs off` | "documents on" / "documents off" | Use or ignore your documents when answering |
 | `/web on` / `/web off` | "web on" / "web off" | Allow or block web search (off = fully offline) |
+| `/web test` | "test web search" | Check which search engines work |
 | `/exit` | "goodbye", "quit" | Quit |
 
 Spoken replies are **off** by default in text mode and **on** by default in voice mode.
 
 ## Web search
 
-Rika decides by herself when a question needs the internet, for example news, weather, sports scores or prices. She shows a line such as `(searching the web: weather in Delhi)` and `(read: weather.com, imd.gov.in)`, then answers and names the websites. Casual chat, your own documents and well-known facts never use the web.
+Rika searches **Google first** and automatically falls back to Bing, Brave, DuckDuckGo and Yahoo if Google blocks or fails (Google's official search API is closed to new users, so the results are fetched through the `ddgs` package). Then she cleans up what she found before answering:
 
-- Only the search query is sent online, never your documents or conversation. Say "web off" (or type `/web off`) to keep Rika completely offline.
-- If there is no internet she says so instead of guessing.
-- She searches at most twice per question (`MAX_TOOL_ROUNDS`). Web search needs `pip install -r requirements.txt` (adds the `ddgs` package).
-- Small models sometimes search when they don't need to, or skip a search they should do. If that happens, ask again with "search the web for ...".
+1. **Filter:** removes social-media and spam sites (Pinterest, Facebook, odd `.xyz` domains and similar) and duplicates.
+2. **Authenticity:** scores each site. Official and established sources (`.gov`, `.edu`, Wikipedia, Reuters, BBC, The Hindu, Python docs and so on) score highest; forums such as Reddit and Quora score lower.
+3. **Relevance:** compares each result with your question using the local embedding model, so off-topic results drop out.
+4. **Rank:** combines relevance, trust and the search engine's own order, and keeps the best 4.
+5. **Read:** opens the top 2 pages and pulls out the paragraphs that match your question, so she answers from real page text and not just snippets.
+6. **Answer:** names the websites she used (★ marks trusted ones on screen) and says so if they disagree.
+
+Other details:
+- **When she searches:** obvious cases happen automatically, such as "google ...", "search the web for ...", "look up ...", weather, scores, prices, "latest" and "news". For anything else the model decides. If she skips a search you wanted, start with "google ...".
+- **Freshness:** news, weather and scores only use recent results.
+- **Speed:** repeat searches within 10 minutes reuse the earlier result.
+- **Privacy:** only the search words go online, never your documents or conversation. `/web off` (say "web off") keeps Rika fully offline.
+- **If it isn't working:** type `/web test` (say "test web search"). It tries every engine and shows which ones work and why others failed. If Google is blocked, the next engine is used automatically.
+- Your own settings in `config.py`: `TRUSTED_DOMAINS` (extra sites to trust, for example your college site), `BLOCKED_DOMAINS`, `WEB_BACKENDS` (engine order), `WEB_TOP`, `WEB_READ_PAGES`.
+- Needs `pip install -r requirements.txt` (adds `ddgs` and `beautifulsoup4`).
 
 ## Document search
 
@@ -103,7 +115,7 @@ All settings are in `config.py`:
 | `WHISPER_MODEL`, `WHISPER_DEVICE`, `WHISPER_BEAM_SIZE` | Speech recognition quality and speed |
 | `SPEAK_IN_TEXT_MODE`, `SPEAK_IN_VOICE_MODE` | Whether replies are spoken in each mode |
 | `PIPER_VOICE` | Which voice file she speaks with |
-| `USE_WEB`, `WEB_RESULTS`, `WEB_TIMEOUT`, `MAX_TOOL_ROUNDS` | Web search settings |
+| `USE_WEB`, `WEB_BACKENDS`, `WEB_TOP`, `WEB_READ_PAGES`, `TRUSTED_DOMAINS`, `BLOCKED_DOMAINS`, `MAX_TOOL_ROUNDS` and other `WEB_*` | Web search settings |
 | `AUTO_INDEX`, `AUTO_INDEX_INTERVAL`, `USE_DOCUMENTS`, `DOCUMENT_FOLDERS`, `SEARCH_MIN_SCORE`, `SHOW_SCORES` | Document search settings |
 
 ## Troubleshooting
@@ -111,7 +123,7 @@ All settings are in `config.py`:
 - **"Connection refused" or an error after your message:** Ollama isn't running. Open the Ollama app or run `ollama serve`, and check `ollama list` shows `qwen3:4b`.
 - **Voice is slow to start speaking:** set `WHISPER_MODEL = "small"` and `WHISPER_BEAM_SIZE = 1` in `config.py`. Thinking mode also adds delay; say "think mode off" for faster replies.
 - **Wrong microphone:** run `python -m sounddevice` and put the right device number in `INPUT_DEVICE`.
-- **Web search says "no internet":** check your connection; `ddgs` also needs `pip install -r requirements.txt`. Say "web off" to stay offline.
+- **Web search fails:** type `/web test` to see which engines work. Check your connection and run `pip install -r requirements.txt`. Say "web off" to stay offline.
 - **Documents skipped with "No module named ...":** run `pip install -r requirements.txt`, then `/index` again.
 - **Keeping downloads off the C: drive:** speech models are stored in `models\huggingface` inside the project. Use `pip install --no-cache-dir` to keep pip's temporary files off C: too.
 
