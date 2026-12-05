@@ -1,8 +1,8 @@
 # Rika-Local-AI-Bot
 
-Rika is a fully local personal AI assistant. You can type or talk to her, she speaks her replies, and she can answer questions from your own documents. The chat model, speech and document search all run on your own PC through Ollama. The only thing that ever goes online is a short search query when Rika uses web search, and you can disable that in `config.py`.
+Rika is a personal AI assistant that runs on your own PC. You can type or talk to her, she speaks her replies, and for each question she decides by herself whether to answer directly, read your documents, search the web, or do both. The chat model, speech and document search run locally (the model through Ollama). Apart from one-time downloads, she goes online only for web search: she sends the search words to a search engine and opens the best result pages. You can disable that in `config.py`.
 
-**Status:** text chat, voice (speech in and out), document search and web search are done. Permissions and memory are next (see the roadmap).
+**Status:** text chat, voice and document search are built and tested. Google web search and automatic source choice are built and still being tested on the PC. Permissions and memory are next (see the roadmap).
 
 ## What Rika can do
 
@@ -11,6 +11,8 @@ Rika is a fully local personal AI assistant. You can type or talk to her, she sp
 - Voice input with Whisper (`large-v3-turbo`) and spoken replies with Piper.
 - Answer questions from your PDF, Word, PowerPoint, TXT and Markdown files, and name the file (and page or slide) she used.
 - Look things up on the web (Google first, other engines as backup), filter and rank the results by trust and relevance, and name the websites she used.
+- Choose the source for each question herself and rewrite follow-ups into proper search queries, with no switches to flip.
+- Keep the screen clean: only the answer is shown.
 - Every typed command also works as a spoken command, so you never have to leave voice mode.
 
 ## Setup (Windows)
@@ -38,7 +40,9 @@ ollama pull qwen3:4b
 ollama pull nomic-embed-text   # small model used for document search (~270 MB)
 ```
 
-The first time you use `/voice`, the Whisper speech model (about 1.6 GB) downloads into `models\huggingface` inside the project folder. After that everything works offline.
+Web search uses the Edge or Chrome already installed. Only if neither starts, run `playwright install chromium` once.
+
+The first time you use `/voice`, the Whisper speech model (about 1.6 GB) downloads into `models\huggingface` inside the project folder (this can take a while with nothing on screen). After the downloads, everything except web search works offline.
 
 ## Run
 
@@ -81,7 +85,7 @@ You can steer one question in plain words: "without searching the web, ...", "ig
 
 ## Web search
 
-Rika searches **Google first**, using the Edge or Chrome already on your PC (through Playwright, with its own separate profile in `data\google_profile`). If Google fails, she says why and falls back to Brave, DuckDuckGo, Startpage, Mojeek and Yahoo. If Google asks to check that you are human, a browser window opens: complete the check there and the search continues. Google's terms do not allow automated searching, so keep it to normal personal use. Then she cleans up what she found before answering:
+Rika searches **Google first**, using the Edge or Chrome already on your PC (through Playwright, with its own separate profile in `data\google_profile`). If Google fails, she falls back to Brave, DuckDuckGo, Startpage, Mojeek and Yahoo (`/web test` shows why Google failed). If Google asks to check that you are human, a browser window opens: complete the check there and the search continues. Google's terms do not allow automated searching, so keep it to normal personal use. Then she cleans up what she found before answering:
 
 1. **Filter:** removes social-media and spam sites (Pinterest, Facebook, odd `.xyz` domains and similar) and duplicates.
 2. **Authenticity:** scores each site. Official and established sources (`.gov`, `.edu`, Wikipedia, Reuters, BBC, The Hindu, Python docs and so on) score highest; forums such as Reddit and Quora score lower.
@@ -91,7 +95,6 @@ Rika searches **Google first**, using the Edge or Chrome already on your PC (thr
 6. **Answer:** names the websites she used and says so if they disagree.
 
 Other details:
-- **When she searches:** see "How Rika decides" above.
 - **Freshness:** news, weather and scores only use recent results.
 - **Speed:** the search browser stays open between questions, polite filler is removed from queries, a failed engine is skipped for 5 minutes, and repeat searches reuse the earlier result (10 minutes; 2 minutes for same-day topics).
 - **Privacy:** only the search words go online. Rika is told never to put private details into them, and `WEB_ENABLED = False` keeps her fully offline.
@@ -101,14 +104,14 @@ Other details:
 
 ## Document search
 
-Put PDF, Word (DOCX), PowerPoint (PPTX), TXT or Markdown files in `D:\Rika Bot\Documents`. Rika watches the folder **in the background**, so new, changed or deleted files are picked up on their own while you keep chatting (only the changed files are processed). Then just ask questions normally. Rika searches your files, names the file in her answer. If your question has nothing to do with your files, she answers normally.
+Put PDF, Word (DOCX), PowerPoint (PPTX), TXT or Markdown files in `D:\Rika Bot\Documents`. Rika watches the folder **in the background**, so new, changed or deleted files are picked up on their own while you keep chatting (only the changed files are processed). Then just ask questions normally. Rika searches your files and names the file she used in her answer. If your question has nothing to do with your files, she answers normally.
 
 - The background scan never interrupts you: it waits a few seconds until a file has finished copying, pauses while Rika is listening or answering, and stays silent unless `SHOW_STATUS` is on or the scan fails. A question asked while it is still working uses the documents indexed so far.
 - Set `AUTO_INDEX = False` in `config.py` to scan by hand with `/index` instead. If the background scan fails (for example Ollama is not running) it pauses and tells you once; `/index` restarts it.
 - She can only read the folders listed in `DOCUMENT_FOLDERS` in `config.py` (by default just `Documents`). She never edits or deletes files.
 - Your documents are git-ignored, so they are not uploaded to GitHub.
 - Scanned PDFs and images (no selectable text) are not supported yet.
-- If unrelated files keep showing up, raise `SEARCH_MIN_SCORE` (default 0.6); if she misses things that are in your files, lower it (e.g. 0.4). Set `SHOW_SCORES = True` to see the match scores while tuning.
+- If unrelated files keep showing up, raise `SEARCH_MIN_SCORE` (default 0.6); if she misses things that are in your files, lower it (e.g. 0.4). Set both `SHOW_STATUS = True` and `SHOW_SCORES = True` to see the match scores while tuning.
 
 ## Settings
 
@@ -124,11 +127,17 @@ All settings are in `config.py`:
 | `WHISPER_MODEL`, `WHISPER_DEVICE`, `WHISPER_BEAM_SIZE` | Speech recognition quality and speed |
 | `SPEAK_IN_TEXT_MODE`, `SPEAK_IN_VOICE_MODE` | Whether replies are spoken in each mode |
 | `PIPER_VOICE` | Which voice file she speaks with |
-| `WEB_ENABLED`, `WEB_BACKENDS`, `WEB_TOP`, `WEB_READ_PAGES`, `TRUSTED_DOMAINS`, `BLOCKED_DOMAINS`, `ROUTER_*`, `SHOW_STATUS` and other `WEB_*` | Web search settings |
+| `SHOW_STATUS` | `False` (default) shows only answers; `True` also shows what she is doing |
+| `ROUTER_HINT_SCORE`, `ROUTER_STRONG_DOC`, `ROUTER_MAX_TOKENS` | How she chooses between chat, documents and web. Lower `ROUTER_STRONG_DOC` to use documents more readily |
+| `WEB_ENABLED`, `WEB_BACKENDS`, `WEB_TOP`, `WEB_READ_PAGES`, `TRUSTED_DOMAINS`, `BLOCKED_DOMAINS` and other `WEB_*` | Web search settings |
+| `GOOGLE_BROWSERS`, `GOOGLE_SHOW_BROWSER`, `GOOGLE_VERIFY_WAIT`, `GOOGLE_TIMEOUT`, `GOOGLE_COUNTRY` | The browser used for Google |
 | `AUTO_INDEX`, `AUTO_INDEX_INTERVAL`, `DOCUMENT_FOLDERS`, `SEARCH_MIN_SCORE`, `SHOW_SCORES` | Document search settings |
 
 ## Troubleshooting
 
+- **She picked the wrong source:** set `SHOW_STATUS = True` to see the `(decided: ...)` line. For one question you can say "google ...", "in my notes ...", "without searching the web, ..." or "ignore my documents, ...".
+- **A browser window asks if you are human:** complete the check there; the search continues. It waits 90 seconds (`GOOGLE_VERIFY_WAIT`).
+- **No browser could be started (shown by `/web test`):** run `playwright install chromium`.
 - **"Connection refused" or an error after your message:** Ollama isn't running. Open the Ollama app or run `ollama serve`, and check `ollama list` shows `qwen3:4b`.
 - **Voice is slow to start speaking:** set `WHISPER_MODEL = "small"` and `WHISPER_BEAM_SIZE = 1` in `config.py`. Thinking mode also adds delay; say "think mode off" for faster replies.
 - **Wrong microphone:** run `python -m sounddevice` and put the right device number in `INPUT_DEVICE`.
@@ -157,5 +166,5 @@ All settings are in `config.py`:
 1. Text chat loop (done)
 2. Voice loop: faster-whisper in, Piper out (done)
 3. Document / PDF search (done)
-4. Tool calling: web search (done)
+4. Web search and automatic source choice (built, being tested)
 5. Permissions and memory (next)

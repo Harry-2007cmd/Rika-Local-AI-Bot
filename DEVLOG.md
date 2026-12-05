@@ -49,24 +49,28 @@ Demo to teacher: **14 Dec 2026**. Branch: `version-1`. Local folder: `D:\Rika Bo
 - **Automatic routing (`router.py`):** each question is routed to chat, documents, web or both by rules plus a short JSON decision from qwen3:4b, with query rewriting for follow-ups, safety checks, and a web second chance when documents have nothing. Replaces tool calling.
 - Removed `/docs on|off`, `/web on|off` and their voice commands; `WEB_ENABLED` in `config.py` is the only offline setting. Date and time are now given to the model.
 - Tested with a stand-in model; routing quality with the real qwen3:4b needs testing on the PC.
-
+- User feedback after the first routing build: unnecessary messages on screen.
 - **Clean screen:** only the answer is shown. Routing, search, ranking, document and loading notes and library warnings are hidden behind `SHOW_STATUS` (default False). Errors, command replies and Google's human-check request still show.
+- README and this log brought up to date.
 
 ## Status
 | Milestone | Status |
 |---|---|
 | 1. Text chat | Done and tested |
 | 2. Voice loop | Done and tested (time to first spoken word still slow, parked) |
-| 3. Document / PDF search | Done and tested (PPTX, PDF, TXT; threshold 0.6 works, set SHOW_SCORES = False for the demo) |
-| 4. Tool calling / web search | Built and pushed; to be tested on the user's PC |
+| 3. Document / PDF search | Done and tested (PPTX, PDF, TXT; threshold 0.6 works) |
+| 4. Web search (Google) | Runs on the PC; reworked with automatic routing, needs retesting |
+| Automatic routing and clean screen | Built and pushed; needs testing with the real qwen3:4b |
 | 5. Permissions and memory | Not started (9-10 Dec) |
 | Polish, rehearsal | 11-13 Dec |
 
 ## Next time
-1. On the PC: `git pull`, `pip install -r requirements.txt`, `ollama pull nomic-embed-text`, put a few files in `Documents`, `/index`, ask questions about them.
-2. Tune `SEARCH_MIN_SCORE` if unrelated files show up or relevant ones are missed.
-3. Test milestone 4 on the PC (web search), then milestone 5: permissions and memory.
-4. Later (polish week): reduce time to first spoken word — try `WHISPER_MODEL = "small"`/`"medium"`, `WHISPER_BEAM_SIZE = 1`, and keep the model warm at startup.
+1. On the PC: `git pull`, `pip install -r requirements.txt`, `python main.py`, then `/web test`.
+2. Test routing: a greeting, a sum, "summarise my project report", today's weather, a follow-up such as "what is its latest version", and "compare my report with current library archive practices". Set `SHOW_STATUS = True` to check each decision.
+3. Tune `ROUTER_STRONG_DOC` / `SEARCH_MIN_SCORE` if documents are used too much or too little.
+4. Check that no unwanted text appears with `SHOW_STATUS = False`.
+5. Milestone 5: permissions and memory.
+6. Polish week: reduce reply delay (routing step, time to first spoken word) — try `WHISPER_MODEL = "small"`/`"medium"`, `WHISPER_BEAM_SIZE = 1`, and keep the model warm at startup.
 
 ## Notes
 - Rika reads PDF, DOCX, PPTX, TXT and Markdown from the `Documents` folder only. Scanned PDFs and images (OCR) are out of scope for now.
