@@ -26,6 +26,13 @@ SYSTEM_PROMPT = (
     "searched or how results were ranked."
 )
 
+# --- Permissions and memory (milestone 5) ---
+# "allow" = just do it, "ask" = ask you first, "deny" = never.
+# Your own answers are saved in data/permissions.json and override these.
+PERMISSION_DEFAULTS = {"web": "ask", "documents": "allow"}
+MEMORY_MAX_ITEMS = 40              # facts Rika keeps when you say "remember that ..."
+MEMORY_MAX_CHARS = 200             # length limit of one fact
+
 # --- Voice input (speech to text) ---
 START_IN_VOICE_MODE = False
 SAMPLE_RATE = 16000          # Hz, what Whisper expects

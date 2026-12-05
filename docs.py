@@ -113,6 +113,7 @@ class DocumentIndex:
         self.notes = queue.SimpleQueue()      # messages from the background scan, shown at the next prompt
         self._stop = threading.Event()
         self._thread = None
+        self.allowed = lambda: True           # permission check: no scanning while documents are blocked
         self._load()
 
     # -- saving / loading --
@@ -185,7 +186,7 @@ class DocumentIndex:
         last = None
         while not self._stop.wait(interval):
             try:
-                if not self.is_stale():
+                if not self.allowed() or not self.is_stale():
                     last = None
                     continue
                 sig = self._signature()

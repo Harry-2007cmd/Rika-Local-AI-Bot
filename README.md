@@ -2,7 +2,7 @@
 
 Rika is a personal AI assistant that runs on your own PC. You can type or talk to her, she speaks her replies, and for each question she decides by herself whether to answer directly, read your documents, search the web, or do both. The chat model, speech and document search run locally (the model through Ollama). Apart from one-time downloads, she goes online only for web search: she sends the search words to a search engine and opens the best result pages. You can disable that in `config.py`.
 
-**Status:** text chat, voice and document search are built and tested. Google web search and automatic source choice are built and still being tested on the PC. Permissions and memory are next (see the roadmap).
+**Status:** text chat, voice and document search are built and tested. Google web search, automatic source choice, permissions and memory are built and still being tested on the PC.
 
 ## What Rika can do
 
@@ -13,6 +13,8 @@ Rika is a personal AI assistant that runs on your own PC. You can type or talk t
 - Look things up on the web (Google first, other engines as backup), filter and rank the results by trust and relevance, and name the websites she used.
 - Choose the source for each question herself and rewrite follow-ups into proper search queries, with no switches to flip.
 - Keep the screen clean: only the answer is shown.
+- Ask your permission before going online, and let you block web search or documents.
+- Remember what you ask her to, even after a restart.
 - Every typed command also works as a spoken command, so you never have to leave voice mode.
 
 ## Setup (Windows)
@@ -68,13 +70,36 @@ Every typed command has a spoken version for voice mode. Say a spoken command on
 | `/index` | "update documents" | Scan the `Documents` folder now. Normally not needed, because Rika does this in the background (see below) |
 | `/docs` | "list documents" | List the indexed documents |
 | `/web test` | "test web search" | Check which search engines work |
+| `/remember <fact>` | "remember that ..." | Save a fact for good |
+| `/memory` | "what do you remember" | List saved facts |
+| `/forget <number or words>` | "forget number two", "forget that I like tea" | Delete one fact |
+| `/forget all` | "clear memory" | Delete all facts (asks first) |
+| `/permissions` | "show permissions" | Show what Rika may do |
+| `/permissions web allow` / `ask` / `deny` | "allow web search", "ask before web search", "block web search" | Change web permission |
+| `/permissions documents allow` / `ask` / `deny` | "allow documents", "ask before documents", "block documents" | Change document permission |
+| `/permissions reset` | "reset permissions" | Back to the defaults |
 | `/exit` | "goodbye", "quit" | Quit |
 
 Spoken replies are **off** by default in text mode and **on** by default in voice mode.
 
+## Permissions
+
+| Capability | Default | Meaning |
+|---|---|---|
+| Web search | ask first | Rika shows the exact search words and waits for your answer |
+| Documents | allowed | Putting a file in `Documents` is your permission to read it |
+
+When she asks, answer **yes** (this once), **no** (not this time), **always** (stop asking) or **never** (block it). In voice mode, press Enter and say the answer. Anything unclear counts as no. Blocking documents also stops the background scan, and `/docs` and `/index` are refused. Answers that last are saved in `data\permissions.json`.
+
+Rika also only opens ordinary public web pages from search results, never local files or addresses on your PC or home network.
+
+## Memory
+
+Say "remember that my project demo is on 14 December" and she will know it in later sessions too. She saves **only what you ask her to**, refuses passwords, PINs and card numbers, and keeps it as plain text in `data\memory.json` on your PC (not uploaded to GitHub). Saved facts are given to the local model when she answers, but not to the step that writes web search words, so say the detail in your question when a search needs it ("weather in Delhi"). `/clear` forgets the conversation, not the saved facts.
+
 ## How Rika decides
 
-There are no switches for documents or web. For each message Rika decides: answer directly, use your documents, search the web, or both. The screen shows only her answer (which names the files or websites used). Set `SHOW_STATUS = True` in `config.py` to also see the choice, for example `(decided: web)`, and the search progress.
+You never have to pick a source. For each message Rika decides: answer directly, use your documents, search the web, or both. The screen shows only her answer (which names the files or websites used). Set `SHOW_STATUS = True` in `config.py` to also see the choice, for example `(decided: web)`, and the search progress.
 
 1. Greetings and small talk are answered at once.
 2. Otherwise she takes a quick look at your documents, then the local model decides and rewrites your question into search queries, so "when was it released?" works as a follow-up.
@@ -131,6 +156,8 @@ All settings are in `config.py`:
 | `ROUTER_HINT_SCORE`, `ROUTER_STRONG_DOC`, `ROUTER_MAX_TOKENS` | How she chooses between chat, documents and web. Lower `ROUTER_STRONG_DOC` to use documents more readily |
 | `WEB_ENABLED`, `WEB_BACKENDS`, `WEB_TOP`, `WEB_READ_PAGES`, `TRUSTED_DOMAINS`, `BLOCKED_DOMAINS` and other `WEB_*` | Web search settings |
 | `GOOGLE_BROWSERS`, `GOOGLE_SHOW_BROWSER`, `GOOGLE_VERIFY_WAIT`, `GOOGLE_TIMEOUT`, `GOOGLE_COUNTRY` | The browser used for Google |
+| `PERMISSION_DEFAULTS` | Starting permissions for web search and documents |
+| `MEMORY_MAX_ITEMS`, `MEMORY_MAX_CHARS` | How much Rika can remember |
 | `AUTO_INDEX`, `AUTO_INDEX_INTERVAL`, `DOCUMENT_FOLDERS`, `SEARCH_MIN_SCORE`, `SHOW_SCORES` | Document search settings |
 
 ## Troubleshooting
@@ -151,6 +178,8 @@ All settings are in `config.py`:
 |---|---|
 | `main.py` | The chat loop and all commands |
 | `router.py` | Decides between chat, documents and web; rewrites queries |
+| `permissions.py` | What Rika may do, and asking you first |
+| `memory.py` | Long-term memory |
 | `brain.py` | Talks to the model and hides its reasoning text |
 | `docs.py` | Document reading, indexing and search |
 | `websearch.py` | Web search: filtering, ranking, page reading |
@@ -167,4 +196,4 @@ All settings are in `config.py`:
 2. Voice loop: faster-whisper in, Piper out (done)
 3. Document / PDF search (done)
 4. Web search and automatic source choice (built, being tested)
-5. Permissions and memory (next)
+5. Permissions and memory (built, being tested)

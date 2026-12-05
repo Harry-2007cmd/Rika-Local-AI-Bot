@@ -60,20 +60,23 @@ class ThinkStripper:
         return text
 
 
-def build_messages(history, context=None):
+def build_messages(history, context=None, facts=()):
     recent = [dict(m) for m in history[-config.MAX_HISTORY_MESSAGES:]]
     if context and recent:
         # put what was found right before the question it belongs to
         recent.insert(len(recent) - 1, {"role": "system", "content": context})
     system = f"{config.SYSTEM_PROMPT} Today is {datetime.datetime.now():%A %d %B %Y, %H:%M}."
+    if facts:
+        system += ("\nThe user asked you to remember these facts (in their own words, so 'I' and 'my' mean "
+                   "the user). Use them when relevant:\n" + "\n".join(f"- {f}" for f in facts))
     return [{"role": "system", "content": system}] + recent
 
 
-def stream_chunks(client, history, thinking, context=None):
+def stream_chunks(client, history, thinking, context=None, facts=()):
     """Stream Rika's reply: yields the visible text only."""
     stream = client.chat(
         model=config.MODEL,
-        messages=build_messages(history, context),
+        messages=build_messages(history, context, facts),
         stream=True,
         think=thinking,
         options={"temperature": config.TEMPERATURE, "num_ctx": config.CONTEXT_WINDOW},

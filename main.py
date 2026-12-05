@@ -5,7 +5,9 @@ Commands: /voice  toggle voice input (speak instead of typing)
           "mute" / "unmute" to turn spoken replies off / on,
           "think mode on" / "think mode off" to switch thinking mode,
           "update documents" to rescan, "list documents" to hear what is indexed,
-          "clear conversation" to reset, "test web search" to check it
+          "clear conversation" to reset, "test web search" to check it,
+          "remember that ..." / "what do you remember" / "forget ..." for long-term memory,
+          "show permissions", "allow / block / ask before web search" (or "documents")
 Rika decides by herself, for each question, whether to use your documents, the web, both or neither.
           /mute   toggle spoken replies (separately for text mode and voice mode)
           /clear  reset the conversation
@@ -13,6 +15,9 @@ Rika decides by herself, for each question, whether to use your documents, the w
           /index  scan the Documents folder (new or changed files only)
           /docs   list indexed documents
           /web test  check which search engines work
+          /remember <fact>   /memory   /forget <number, words or all>
+          /permissions                         show what Rika may do
+          /permissions <web|documents> <allow|ask|deny>   /permissions reset
           /exit   quit
 """
 import logging
@@ -29,6 +34,8 @@ os.environ.setdefault(
 
 import brain
 import config
+import memory
+import permissions
 import router
 
 if not config.SHOW_STATUS:                # keep library warnings off the chat screen
@@ -53,6 +60,26 @@ CLEAR_PHRASES = {"clear", "clear conversation", "clear chat", "clear history", "
 WEB_TEST_PHRASES = {"test web search", "test web", "test the web", "check web search", "web test", "test internet"}
 THINK_OFF_PHRASES = {"think mode off", "thinking mode off", "turn off think mode", "turn off thinking mode",
                      "stop thinking", "fast mode", "disable thinking"}
+PERMISSION_PHRASES = {"show permissions": "/permissions", "list permissions": "/permissions",
+                      "what are your permissions": "/permissions", "reset permissions": "/permissions reset"}
+for _words, _name in (("web search", "web"), ("the web", "web"), ("documents", "documents"),
+                      ("my documents", "documents")):
+    PERMISSION_PHRASES.update({f"allow {_words}": f"/permissions {_name} allow",
+                               f"block {_words}": f"/permissions {_name} deny",
+                               f"ask before {_words}": f"/permissions {_name} ask",
+                               f"ask before using {_words}": f"/permissions {_name} ask"})
+
+
+def permission_command(perms, command):
+    """Carry out a /permissions command and return what to say."""
+    args = command.split()[1:]
+    if args == ["reset"]:
+        perms.reset()
+    elif len(args) == 2 and args[0] in permissions.NAMES and args[1] in permissions.LEVELS:
+        perms.set(*args)
+    elif args:
+        return "Use: /permissions, /permissions <web|documents> <allow|ask|deny>, or /permissions reset"
+    return perms.summary()
 
 
 def spoken_command(text):
@@ -78,13 +105,15 @@ def spoken_command(text):
         return "clear"
     if t in WEB_TEST_PHRASES:
         return "web_test"
+    if t in PERMISSION_PHRASES:
+        return PERMISSION_PHRASES[t]
     return None
 
 
-def reply(client, history, thinking, speaker, context=None):
+def reply(client, history, thinking, speaker, context=None, facts=()):
     """Stream the reply to the screen and speak it sentence by sentence."""
     full, buffer = [], ""
-    for text in brain.stream_chunks(client, history, thinking, context):
+    for text in brain.stream_chunks(client, history, thinking, context, facts):
         print(text, end="", flush=True)
         full.append(text)
         if speaker:
@@ -186,7 +215,44 @@ def main():
         listener = load_listener()
         voice_mode = listener is not None
 
+    def say(text):
+        """Show a command reply, and speak it if spoken replies are on."""
+        print(text)
+        if speak[mode()] and speaker:
+            speaker.say(text)
+            speaker.wait()
+
+    def ask(question):
+        """Ask for permission in the current mode and return the answer ("" if none)."""
+        answer = ""
+        try:
+            for _attempt in range(2):
+                say(f"{config.ASSISTANT_NAME} asks: {question}" if not voice_mode else question)
+                answer = listener.listen() if voice_mode else input("You: ").strip()
+                if voice_mode:
+                    print(f"You said: {answer}" if answer else "(didn't catch anything)")
+                if permissions.parse_answer(answer):
+                    break
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return "no"
+        return answer
+
+    def ask_during_reply(question):
+        print("\r\033[K", end="")               # clear the waiting "Rika: " line
+        answer = ask(question)
+        print(f"{config.ASSISTANT_NAME}: ", end="", flush=True)
+        return answer
+
+    def confirm(question):
+        return permissions.parse_answer(ask(f"{question} (yes / no)")) in ("yes", "always")
+
+    perms = permissions.Permissions(asker=ask_during_reply)
+    remembered = memory.Memory()
+
     index = load_documents(client)
+    if index is not None:
+        index.allowed = lambda: perms.level("documents") != "deny"
     if index is not None and config.AUTO_INDEX:
         index.start_background(config.AUTO_INDEX_INTERVAL)   # quiet, never blocks the chat
     if not config.SHOW_STATUS:
@@ -234,12 +300,9 @@ def main():
                 if cmd == "web_test":
                     user = "/web test"
                 if cmd == "docs":
-                    summary = list_documents(index)
-                    print(summary)
-                    if speak["voice"] and speaker:
-                        speaker.say(summary)
-                        speaker.wait()
-                    continue
+                    user = "/docs"
+                if cmd and cmd.startswith("/permissions"):
+                    user = cmd
             else:
                 user = input("You: ").strip()
         except (EOFError, KeyboardInterrupt):
@@ -263,12 +326,27 @@ def main():
                 speaker = load_speaker()
             print(f"(spoken replies in {mode()} mode {'on' if speak[mode()] else 'off'})")
             continue
+        if user.split()[0] == "/permissions":
+            say(permission_command(perms, user))
+            continue
+        answer = remembered.handle(user, confirm)
+        if answer:
+            say(answer)
+            continue
+        if user in ("/index", "/docs") and perms.level("documents") == "deny":
+            say("Your documents are blocked. Say allow documents, or type /permissions documents allow.")
+            continue
         if user == "/index":
             if index is None:
                 index = load_documents(client)
+                if index is not None:
+                    index.allowed = lambda: perms.level("documents") != "deny"
             run_index(index)
             continue
         if user == "/web test":
+            if not config.WEB_ENABLED or perms.level("web") == "deny":
+                say("Web search is blocked, so I won't test it.")
+                continue
             print("(testing web search engines ...)")
             try:
                 import websearch
@@ -278,7 +356,7 @@ def main():
                 print(f"[error] {err}")
             continue
         if user == "/docs":
-            print(list_documents(index))
+            say(list_documents(index))
             continue
         if user == "/voice":
             if listener is None:
@@ -300,8 +378,9 @@ def main():
             index.busy.set()              # background scan waits while Rika is answering
         try:
             print(f"{config.ASSISTANT_NAME}: ", end="", flush=True)
-            context = router.gather(client, history, index)
-            text = reply(client, history, thinking, speaker if speak[mode()] else None, context)
+            context = router.gather(client, history, index, permissions=perms, memory=remembered)
+            text = reply(client, history, thinking, speaker if speak[mode()] else None, context,
+                         remembered.texts())
         except Exception as err:
             history.pop()
             print(f"\n[error] {err}\nIs Ollama running and is '{config.MODEL}' installed?")

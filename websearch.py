@@ -7,11 +7,13 @@ freshness -> rank, at most a few per site -> read the best pages and pick the
 passages that answer the question -> give the model a short, source-labelled
 summary. No account or API key is needed."""
 import datetime
+import ipaddress
 import re
+import socket
 import time
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlparse
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 import numpy as np
 
@@ -219,13 +221,34 @@ def rank(client, query, results):
     return top[:config.WEB_TOP]
 
 
+def is_public_url(url):
+    """Only ordinary public web pages: no local files, this PC or the home network."""
+    try:
+        p = urlparse(url)
+        if p.scheme not in ("http", "https") or not p.hostname:
+            return False
+        infos = socket.getaddrinfo(p.hostname, p.port or 80, proto=socket.IPPROTO_TCP)
+        return all(ipaddress.ip_address(i[4][0].split("%")[0]).is_global for i in infos)
+    except (OSError, ValueError):
+        return False
+
+
+class _PublicRedirects(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not is_public_url(newurl):
+            return None
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def page_excerpt(url):
     """Download a page and return its paragraphs ([] on any problem)."""
     try:
         from bs4 import BeautifulSoup
 
+        if not is_public_url(url):
+            return []
         req = Request(url, headers={"User-Agent": "Mozilla/5.0 (Rika local assistant)"})
-        with urlopen(req, timeout=config.WEB_PAGE_TIMEOUT) as resp:
+        with build_opener(_PublicRedirects).open(req, timeout=config.WEB_PAGE_TIMEOUT) as resp:
             if "html" not in (resp.headers.get("Content-Type") or ""):
                 return []
             raw = resp.read(400_000)

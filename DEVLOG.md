@@ -53,6 +53,9 @@ Demo to teacher: **14 Dec 2026**. Branch: `version-1`. Local folder: `D:\Rika Bo
 - **Clean screen:** only the answer is shown. Routing, search, ranking, document and loading notes and library warnings are hidden behind `SHOW_STATUS` (default False). Errors, command replies and Google's human-check request still show.
 - README and this log brought up to date.
 
+- **Milestone 5 built (permissions and memory):** new `permissions.py` and `memory.py`. Web search asks first (yes / no / always / never, typed or spoken); documents are allowed by default; both can be set to allow, ask or deny. Memory saves only what the user asks ("remember that ..."), survives restarts, refuses passwords and card numbers, and is kept out of the web-query step. Page reading is limited to public web addresses.
+- Tested with a stand-in model, search and document index; needs testing on the PC with the real model and microphone.
+
 ## Status
 | Milestone | Status |
 |---|---|
@@ -61,7 +64,7 @@ Demo to teacher: **14 Dec 2026**. Branch: `version-1`. Local folder: `D:\Rika Bo
 | 3. Document / PDF search | Done and tested (PPTX, PDF, TXT; threshold 0.6 works) |
 | 4. Web search (Google) | Runs on the PC; reworked with automatic routing, needs retesting |
 | Automatic routing and clean screen | Built and pushed; needs testing with the real qwen3:4b |
-| 5. Permissions and memory | Not started (9-10 Dec) |
+| 5. Permissions and memory | Built and pushed; needs testing on the PC |
 | Polish, rehearsal | 11-13 Dec |
 
 ## Next time
@@ -69,7 +72,7 @@ Demo to teacher: **14 Dec 2026**. Branch: `version-1`. Local folder: `D:\Rika Bo
 2. Test routing: a greeting, a sum, "summarise my project report", today's weather, a follow-up such as "what is its latest version", and "compare my report with current library archive practices". Set `SHOW_STATUS = True` to check each decision.
 3. Tune `ROUTER_STRONG_DOC` / `SEARCH_MIN_SCORE` if documents are used too much or too little.
 4. Check that no unwanted text appears with `SHOW_STATUS = False`.
-5. Milestone 5: permissions and memory.
+5. Test milestone 5: ask for today's weather and answer yes / no / always; "remember that ...", restart, ask about it; `/memory`, `/forget 1`; `/permissions documents deny`, then ask about your report; repeat the commands in voice mode.
 6. Polish week: reduce reply delay (routing step, time to first spoken word) — try `WHISPER_MODEL = "small"`/`"medium"`, `WHISPER_BEAM_SIZE = 1`, and keep the model warm at startup.
 
 ## Notes

@@ -96,7 +96,7 @@ def _query(value, fallback):
     return value if 2 < len(value) <= 160 else fallback
 
 
-def decide(client, history, files=(), hits=()):
+def decide(client, history, files=(), hits=(), memory=None):
     """Return the Plan for the last message in history."""
     question = history[-1]["content"].strip()
     cleaned = websearch.clean_query(question)
@@ -131,6 +131,8 @@ def decide(client, history, files=(), hits=()):
             plan.freshness = explicit[1]
     if my_docs or (hits and hits[0]["score"] >= config.ROUTER_STRONG_DOC):
         plan.docs = True
+    if memory and memory.covers(question) and not (asked_to_search or _MUST_WEB.search(question)):
+        no_web = True                    # a saved fact answers it: keep the question offline
     if no_web:
         plan.web = False
     if no_docs or not files:
@@ -155,10 +157,12 @@ def status(message):
         print(f"\r\033[K{message}\n{config.ASSISTANT_NAME}: ", end="", flush=True)
 
 
-def gather(client, history, index=None, notify=status):
+def gather(client, history, index=None, notify=status, permissions=None, memory=None):
     """Decide, then collect whatever the answer needs. Returns the context text or None."""
     question = history[-1]["content"]
     files, hints = [], []
+    if permissions is not None and permissions.level("documents") == "deny":
+        index = None                           # blocked: do not even look
     if index is not None and index.chunks:
         files = [name for name, _ in index.file_list()]
         try:                                   # a quick look first, so the decision is informed
@@ -167,10 +171,15 @@ def gather(client, history, index=None, notify=status):
             notify(f"(document search failed: {err})")
             files = []
 
-    plan = decide(client, history, files, hints)
+    plan = decide(client, history, files, hints, memory)
     notify(f"(decided: {plan.label()})")
 
     parts = []
+    if permissions is not None:
+        wants_docs = plan.docs or bool(_MY_DOCS.search(question) and not _NO_DOCS.search(question))
+        if wants_docs and not permissions.request("documents", "May I look in your documents for this?"):
+            plan.docs = False
+            parts.append("You are not permitted to use the user's documents for this. Say so briefly.")
     if plan.docs:
         import docs
 
@@ -190,11 +199,15 @@ def gather(client, history, index=None, notify=status):
             notify("(nothing matching in your documents)")
             if asked:
                 parts.append("The user's documents were searched and nothing matching was found. Say so.")
-            elif not plan.web and not _NO_WEB.search(question):
+            elif not (plan.web or _NO_WEB.search(question) or (memory and memory.covers(question))):
                 plan.web = True                # second chance: the documents did not have it
     if plan.web:
-        if config.WEB_ENABLED:
-            parts.append(websearch.web_search(plan.web_query, plan.freshness, notify, client))
-        else:
+        if not config.WEB_ENABLED:
             parts.append("Web search is disabled in the settings. Say you could not search.")
+        elif permissions is not None and not permissions.request(
+                "web", f'May I search the web for "{plan.web_query}"?'):
+            parts.append("The user did not allow a web search. Say you did not search, "
+                         "and answer only if you are sure.")
+        else:
+            parts.append(websearch.web_search(plan.web_query, plan.freshness, notify, client))
     return "\n\n".join(parts) or None
