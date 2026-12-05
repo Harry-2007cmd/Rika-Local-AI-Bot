@@ -261,8 +261,10 @@ class DocumentIndex:
         log(f"(documents ready: {len(self.files)} files, {len(self.chunks)} pieces)")
 
     # -- searching --
-    def search(self, question):
+    def search(self, question, min_score=None):
         """Return the best matching chunks (each with a 'score'), best first."""
+        if min_score is None:
+            min_score = config.SEARCH_MIN_SCORE
         with self.lock:
             chunks, vectors = self.chunks, self.vectors
         if not len(chunks):
@@ -271,7 +273,7 @@ class DocumentIndex:
         scores = vectors @ q
         best = np.argsort(-scores)[:config.SEARCH_TOP_K]
         return [dict(chunks[i], score=float(scores[i]))
-                for i in best if scores[i] >= config.SEARCH_MIN_SCORE]
+                for i in best if scores[i] >= min_score]
 
     def file_list(self):
         counts = {}

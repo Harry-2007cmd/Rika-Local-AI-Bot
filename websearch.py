@@ -17,35 +17,9 @@ import numpy as np
 
 import config
 
-TOOL = {
-    "type": "function",
-    "function": {
-        "name": "web_search",
-        "description": (
-            "Search the web for current or recent information: news, weather, sports, prices, "
-            "release dates, or anything you are unsure about or that may have changed. "
-            "Do not use it for casual chat, the user's own documents, or well-known stable facts."
-        ),
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "query": {"type": "string", "description": "short, specific search query"},
-                "freshness": {
-                    "type": "string",
-                    "enum": ["day", "week", "month", "year", "any"],
-                    "description": "how recent the results must be; use day or week for news, weather and scores",
-                },
-            },
-            "required": ["query"],
-        },
-    },
-}
-
-WEB_HINT = (
-    " You can look things up online with the web_search tool when a question needs current "
-    "or uncertain information. When you use search results, prefer the higher-ranked and trusted "
-    "sources, say which website each fact came from, and say so if the sources disagree."
-)
+WEB_INSTRUCTIONS = (
+    "Answer from these results, prefer the top-ranked and trusted ones, name the websites, "
+    "and say if they disagree or do not answer the question.")
 
 # ---------- authenticity ----------
 
@@ -326,23 +300,15 @@ def web_search(query, freshness="any", notify=print, client=None):
         lines.append(f"[{n}] {i['title']} ({i['site']}{tag}): {i['body'][:350]}")
         if i.get("excerpt"):
             lines.append(f"    From the page: {i['excerpt']}")
-    lines.append("Answer from these results, prefer the top-ranked and trusted ones, name the websites, "
-                 "and say if they disagree or do not answer the question.")
+    lines.append(WEB_INSTRUCTIONS)
     text = "\n".join(lines)
     _cache[key] = (time.time(), text)
     return text
 
 
-def run_tool(name, args, notify=print, client=None):
-    if name == "web_search":
-        args = args or {}
-        return web_search(args.get("query"), args.get("freshness", "any"), notify, client)
-    return f"Unknown tool: {name}"
+# ---------- rules for obvious searches (used by router.py) ----------
 
-
-# ---------- deciding when to search without waiting for the model ----------
-
-_EXPLICIT = re.compile(
+EXPLICIT = re.compile(
     r"^\s*(?:(?:hey |ok |okay )?(?:rika[, ]+)?)?(?:please |can you |could you )?"
     r"(?:google|search(?: the web| google| online| the internet)?(?: for| about)?|look up|find online|"
     r"find (?:me )?(?:info|information) (?:about|on))\s+(.+)$", re.I)
@@ -351,10 +317,9 @@ _FRESH_WEEK = re.compile(r"\b(latest|news|recent|current|currently|this week|new
 
 
 def plan_search(text):
-    """Return (query, freshness) if the message clearly needs a web search, else None.
-    A small local model does not always call the search tool on its own, so obvious cases are handled here."""
+    """Return (query, freshness) if the message clearly needs a web search, else None."""
     text = (text or "").strip()
-    m = _EXPLICIT.match(text)
+    m = EXPLICIT.match(text)
     if m:
         query = m.group(1).strip(" ?.")
     elif _FRESH_DAY.search(text) or _FRESH_WEEK.search(text):

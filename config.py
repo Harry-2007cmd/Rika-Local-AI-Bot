@@ -16,7 +16,8 @@ MAX_HISTORY_MESSAGES = 20   # older turns are dropped to keep replies fast
 ASSISTANT_NAME = "Rika"
 SYSTEM_PROMPT = (
     f"You are {ASSISTANT_NAME}, a friendly, concise personal AI assistant that runs "
-    "fully offline on the user's own computer. Keep answers short and clear, since "
+    "on the user's own computer and is given document excerpts or web results when "
+    "a question needs them. Keep answers short and clear, since "
     "they may be spoken aloud. If you do not know something, say so instead of guessing."
 )
 
@@ -39,8 +40,14 @@ SPEAK_IN_TEXT_MODE = False   # typing: Rika answers silently (use /mute to toggl
 SPEAK_IN_VOICE_MODE = True   # talking: Rika speaks replies (say "mute" / "unmute")
 PIPER_VOICE = "voices/en_US-amy-medium.onnx"   # run `python download_voice.py` once
 
+# --- Router: decides per question between chat, documents, web, or both ---
+SHOW_ROUTE = True                  # print what Rika decided before each answer
+ROUTER_HINT_SCORE = 0.5            # document pieces above this are shown to the router as clues
+ROUTER_STRONG_DOC = 0.72           # a match this good always uses the documents
+ROUTER_MAX_TOKENS = 200            # length limit of the router's answer
+
 # --- Web search (milestone 4) ---
-USE_WEB = True                     # Rika may look things up online when a question needs it (/web on|off)
+WEB_ENABLED = True                 # False = never go online
 WEB_BACKENDS = ["google", "brave", "duckduckgo", "startpage", "mojeek", "yahoo"]   # tried in this order until one works
 GOOGLE_BROWSERS = ["msedge", "chrome", "chromium"]   # browser used for Google; the first one that starts
 GOOGLE_SHOW_BROWSER = False        # True = always show the search window
@@ -63,12 +70,10 @@ WEB_PER_SITE = 2                   # most results kept from one website
 WEB_MIN_RELEVANCE = 0.15           # results less relevant than this are dropped
 TRUSTED_DOMAINS = []               # your own extra trusted sites, e.g. ["chitkara.edu.in"]
 BLOCKED_DOMAINS = []               # sites Rika must never use
-MAX_TOOL_ROUNDS = 2                # most searches per question
 
 # --- Documents (milestone 3) ---
 AUTO_INDEX = True                  # watch the Documents folder in the background and index new/changed files
 AUTO_INDEX_INTERVAL = 5            # seconds between checks; a file must be unchanged for one check before it is read
-USE_DOCUMENTS = True               # search your documents before answering (/docs on|off)
 DOCUMENT_FOLDERS = ["Documents"]   # the ONLY folders Rika may read (inside the project folder)
 EMBED_MODEL = "nomic-embed-text"   # run once: ollama pull nomic-embed-text
 CHUNK_SIZE = 800                   # characters per piece

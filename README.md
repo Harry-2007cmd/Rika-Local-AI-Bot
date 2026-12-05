@@ -1,6 +1,6 @@
 # Rika-Local-AI-Bot
 
-Rika is a fully local personal AI assistant. You can type or talk to her, she speaks her replies, and she can answer questions from your own documents. The chat model, speech and document search all run on your own PC through Ollama. The only thing that ever goes online is a short search query when Rika uses web search, and you can switch that off.
+Rika is a fully local personal AI assistant. You can type or talk to her, she speaks her replies, and she can answer questions from your own documents. The chat model, speech and document search all run on your own PC through Ollama. The only thing that ever goes online is a short search query when Rika uses web search, and you can disable that in `config.py`.
 
 **Status:** text chat, voice (speech in and out), document search and web search are done. Permissions and memory are next (see the roadmap).
 
@@ -63,12 +63,21 @@ Every typed command has a spoken version for voice mode. Say a spoken command on
 | `/clear` | "clear conversation", "start over" | Forget the current conversation |
 | `/index` | "update documents" | Scan the `Documents` folder now. Normally not needed, because Rika does this in the background (see below) |
 | `/docs` | "list documents" | List the indexed documents |
-| `/docs on` / `/docs off` | "documents on" / "documents off" | Use or ignore your documents when answering |
-| `/web on` / `/web off` | "web on" / "web off" | Allow or block web search (off = fully offline) |
 | `/web test` | "test web search" | Check which search engines work |
 | `/exit` | "goodbye", "quit" | Quit |
 
 Spoken replies are **off** by default in text mode and **on** by default in voice mode.
+
+## How Rika decides
+
+There are no switches for documents or web. For each message Rika decides: answer directly, use your documents, search the web, or both. She shows the choice, for example `(decided: web)`.
+
+1. Greetings and small talk are answered at once.
+2. Otherwise she takes a quick look at your documents, then the local model decides and rewrites your question into search queries, so "when was it released?" works as a follow-up.
+3. Safety checks: "google ...", weather and news always search; "my notes" / "my report" and very strong matches always use your documents.
+4. If she chose documents but found nothing, she tries the web (unless you asked about your own files).
+
+You can steer one question in plain words: "without searching the web, ...", "ignore my documents, ...". Set `WEB_ENABLED = False` in `config.py` to never go online, and `SHOW_ROUTE = False` to hide the decision line.
 
 ## Web search
 
@@ -82,10 +91,10 @@ Rika searches **Google first**, using the Edge or Chrome already on your PC (thr
 6. **Answer:** names the websites she used (★ marks trusted ones on screen) and says so if they disagree.
 
 Other details:
-- **When she searches:** obvious cases happen automatically, such as "google ...", "search the web for ...", "look up ...", weather, scores, prices, "latest" and "news". For anything else the model decides. If she skips a search you wanted, start with "google ...".
+- **When she searches:** see "How Rika decides" above.
 - **Freshness:** news, weather and scores only use recent results.
 - **Speed:** the search browser stays open between questions, polite filler is removed from queries, a failed engine is skipped for 5 minutes, and repeat searches reuse the earlier result (10 minutes; 2 minutes for same-day topics).
-- **Privacy:** only the search words go online, never your documents or conversation. `/web off` (say "web off") keeps Rika fully offline.
+- **Privacy:** only the search words go online. Rika is told never to put private details into them, and `WEB_ENABLED = False` keeps her fully offline.
 - **If it isn't working:** type `/web test` (say "test web search"). It tries every engine and shows which ones work and why others failed. If Google is blocked, the next engine is used automatically.
 - Your own settings in `config.py`: `TRUSTED_DOMAINS` (extra sites to trust, for example your college site), `BLOCKED_DOMAINS`, `WEB_BACKENDS` (engine order), `WEB_TOP`, `WEB_READ_PAGES`.
 - Needs `pip install -r requirements.txt` (adds `playwright`, `ddgs` and `beautifulsoup4`). If neither Edge nor Chrome starts, run `playwright install chromium` once.
@@ -115,15 +124,15 @@ All settings are in `config.py`:
 | `WHISPER_MODEL`, `WHISPER_DEVICE`, `WHISPER_BEAM_SIZE` | Speech recognition quality and speed |
 | `SPEAK_IN_TEXT_MODE`, `SPEAK_IN_VOICE_MODE` | Whether replies are spoken in each mode |
 | `PIPER_VOICE` | Which voice file she speaks with |
-| `USE_WEB`, `WEB_BACKENDS`, `WEB_TOP`, `WEB_READ_PAGES`, `TRUSTED_DOMAINS`, `BLOCKED_DOMAINS`, `MAX_TOOL_ROUNDS` and other `WEB_*` | Web search settings |
-| `AUTO_INDEX`, `AUTO_INDEX_INTERVAL`, `USE_DOCUMENTS`, `DOCUMENT_FOLDERS`, `SEARCH_MIN_SCORE`, `SHOW_SCORES` | Document search settings |
+| `WEB_ENABLED`, `WEB_BACKENDS`, `WEB_TOP`, `WEB_READ_PAGES`, `TRUSTED_DOMAINS`, `BLOCKED_DOMAINS`, `ROUTER_*`, `SHOW_ROUTE` and other `WEB_*` | Web search settings |
+| `AUTO_INDEX`, `AUTO_INDEX_INTERVAL`, `DOCUMENT_FOLDERS`, `SEARCH_MIN_SCORE`, `SHOW_SCORES` | Document search settings |
 
 ## Troubleshooting
 
 - **"Connection refused" or an error after your message:** Ollama isn't running. Open the Ollama app or run `ollama serve`, and check `ollama list` shows `qwen3:4b`.
 - **Voice is slow to start speaking:** set `WHISPER_MODEL = "small"` and `WHISPER_BEAM_SIZE = 1` in `config.py`. Thinking mode also adds delay; say "think mode off" for faster replies.
 - **Wrong microphone:** run `python -m sounddevice` and put the right device number in `INPUT_DEVICE`.
-- **Web search fails:** type `/web test` to see which engines work. Check your connection and run `pip install -r requirements.txt`. Say "web off" to stay offline.
+- **Web search fails:** type `/web test` to see which engines work. Check your connection and run `pip install -r requirements.txt`. Set `WEB_ENABLED = False` to stay offline.
 - **Documents skipped with "No module named ...":** run `pip install -r requirements.txt`, then `/index` again.
 - **Keeping downloads off the C: drive:** speech models are stored in `models\huggingface` inside the project. Use `pip install --no-cache-dir` to keep pip's temporary files off C: too.
 
@@ -132,6 +141,7 @@ All settings are in `config.py`:
 | File | Purpose |
 |---|---|
 | `main.py` | The chat loop and all commands |
+| `router.py` | Decides between chat, documents and web; rewrites queries |
 | `brain.py` | Talks to the model and hides its reasoning text |
 | `docs.py` | Document reading, indexing and search |
 | `websearch.py` | Web search: filtering, ranking, page reading |

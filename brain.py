@@ -1,4 +1,6 @@
 """Talks to the model. Yields only the final answer as it streams in."""
+import datetime
+
 import ollama
 
 import config
@@ -58,31 +60,24 @@ class ThinkStripper:
         return text
 
 
-def build_messages(history, context=None, use_web=False):
+def build_messages(history, context=None):
     recent = [dict(m) for m in history[-config.MAX_HISTORY_MESSAGES:]]
     if context and recent:
-        # put document excerpts right before the question they belong to
+        # put what was found right before the question it belongs to
         recent.insert(len(recent) - 1, {"role": "system", "content": context})
-    system = config.SYSTEM_PROMPT
-    if use_web:
-        import websearch
-
-        system += websearch.WEB_HINT
+    system = f"{config.SYSTEM_PROMPT} Today is {datetime.datetime.now():%A %d %B %Y, %H:%M}."
     return [{"role": "system", "content": system}] + recent
 
 
-def _stream_once(client, messages, thinking, tools, calls):
-    """Stream one model turn: yields visible text; tool calls the model makes go into `calls`."""
-    kwargs = dict(
+def stream_chunks(client, history, thinking, context=None):
+    """Stream Rika's reply: yields the visible text only."""
+    stream = client.chat(
         model=config.MODEL,
-        messages=messages,
+        messages=build_messages(history, context),
         stream=True,
         think=thinking,
         options={"temperature": config.TEMPERATURE, "num_ctx": config.CONTEXT_WINDOW},
     )
-    if tools:
-        kwargs["tools"] = tools
-    stream = client.chat(**kwargs)
     stripper = ThinkStripper()
     separated = False            # Ollama delivered the reasoning in its own field
     pending, released = "", not thinking
@@ -90,7 +85,6 @@ def _stream_once(client, messages, thinking, tools, calls):
         msg = chunk["message"]
         if msg.get("thinking"):
             separated = True
-        calls.extend(msg.get("tool_calls") or [])
         text = msg["content"]
         if not text:
             continue
@@ -104,44 +98,13 @@ def _stream_once(client, messages, thinking, tools, calls):
         visible = stripper.feed(text)
         if visible:
             yield visible
-    if pending and not calls:    # the model never used think tags: show what it said
+    if pending:                  # the model never used think tags: show what it said
         shown = stripper.feed(pending)
         if shown:
             yield shown
     tail = stripper.flush()
-    if tail and not calls:
+    if tail:
         yield tail
-
-
-def stream_chunks(client, history, thinking, context=None, use_web=False, notify=print):
-    """Stream Rika's reply. If web search is on and the model asks for it, run the search
-    and let the model continue with the results."""
-    messages = build_messages(history, context, use_web)
-    tools = None
-    if use_web:
-        import websearch
-
-        tools = [websearch.TOOL]
-        # Obvious cases ("google ...", "latest news ...", weather) are searched right away,
-        # because a small model does not always decide to call the search tool by itself.
-        plan = websearch.plan_search(history[-1]["content"]) if history else None
-        if plan:
-            found = websearch.web_search(plan[0], plan[1], notify, client)
-            messages.insert(len(messages) - 1, {"role": "system", "content": found})
-            tools = None
-    for turn in range(config.MAX_TOOL_ROUNDS + 1):
-        calls = []
-        last = turn == config.MAX_TOOL_ROUNDS      # no more searches after the last allowed round
-        yield from _stream_once(client, messages, thinking, None if last else tools, calls)
-        if not calls:
-            return
-        messages.append({"role": "assistant", "content": "", "tool_calls": [
-            {"function": {"name": c["function"]["name"], "arguments": dict(c["function"]["arguments"] or {})}}
-            for c in calls]})
-        for c in calls:
-            name, args = c["function"]["name"], dict(c["function"]["arguments"] or {})
-            messages.append({"role": "tool", "tool_name": name,
-                             "content": websearch.run_tool(name, args, notify, client)})
 
 
 def make_client():

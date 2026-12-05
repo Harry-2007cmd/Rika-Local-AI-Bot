@@ -45,6 +45,11 @@ Demo to teacher: **14 Dec 2026**. Branch: `version-1`. Local folder: `D:\Rika Bo
 - Optimisations: query cleanup, browser kept open, failed engines rest 5 minutes, hybrid relevance, agreement and freshness bonuses, max 2 results per site, better passage picking, shorter cache for same-day topics, web text marked as untrusted.
 - Tested with a mock Google page in a real browser; live Google could not be reached from the build environment.
 
+## 6 Dec 2026
+- **Automatic routing (`router.py`):** each question is routed to chat, documents, web or both by rules plus a short JSON decision from qwen3:4b, with query rewriting for follow-ups, safety checks, and a web second chance when documents have nothing. Replaces tool calling.
+- Removed `/docs on|off`, `/web on|off` and their voice commands; `WEB_ENABLED` in `config.py` is the only offline setting. Date and time are now given to the model.
+- Tested with a stand-in model; routing quality with the real qwen3:4b needs testing on the PC.
+
 ## Status
 | Milestone | Status |
 |---|---|
