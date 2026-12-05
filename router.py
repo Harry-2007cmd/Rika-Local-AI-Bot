@@ -26,6 +26,10 @@ _MY_DOCS = re.compile(r"\b(?:my|our|the uploaded|these|those) (?:documents?|docs
                       r"study guide|presentation|ppt)\b|\bin the (?:document|pdf|report|slides)\b", re.I)
 _MUST_WEB = re.compile(r"\b(?:weather|news|headlines|stock price|share price|price of|live score|"
                        r"latest (?:version|release|update)s?)\b", re.I)
+_SUM = re.compile(r"^\s*(?:(?:what(?:'s| is)|calculate|compute|solve)\s+)?[\d\s.()+\-*/x^%=]*\d\s*[+\-*/x^]\s*[\d(][\d\s.()+\-*/x^%=?]*$", re.I)
+# words that point back at the conversation or at the user's own things: the model has to look
+_NEEDS_MODEL = re.compile(r"\b(?:it|its|that|this|these|those|he|she|they|them|his|her|their|there|same|also|"
+                          r"and|compare|my|our)\b", re.I)
 _FRESHNESS = ("day", "week", "month", "year", "any")
 
 _SCHEMA = {
@@ -80,7 +84,7 @@ def _ask_model(client, question, history, files, hits):
                             files=", ".join(files[:25]) or "(no documents)",
                             excerpts=excerpts, history=recent, question=question)
     resp = client.chat(model=config.MODEL, messages=[{"role": "user", "content": prompt}],
-                       think=False, format=_SCHEMA,
+                       think=False, format=_SCHEMA, keep_alive=config.KEEP_ALIVE,
                        # same context size as the chat, otherwise Ollama reloads the model each time
                        options={"temperature": 0, "num_ctx": config.CONTEXT_WINDOW,
                                 "num_predict": config.ROUTER_MAX_TOKENS})
@@ -96,6 +100,26 @@ def _query(value, fallback):
     return value if 2 < len(value) <= 160 else fallback
 
 
+def is_small_talk(text):
+    return bool(_SMALL_TALK.match(text.strip()))
+
+
+def _quick(question, history, hits):
+    """A Plan for questions so clear that asking the model would only add delay, else None."""
+    if _SUM.match(question):
+        return Plan()
+    explicit = websearch.plan_search(question)
+    asked = bool(websearch.EXPLICIT.match(question))
+    if not explicit or hits or _NO_WEB.search(question) or _NEEDS_MODEL.search(question):
+        return None
+    clear = (asked and len(explicit[0].split()) >= 3) or (
+        len(history) == 1 and bool(_MUST_WEB.search(question)) and len(question.split()) <= 12)
+    if not clear:
+        return None
+    query = explicit[0] if asked else websearch.clean_query(question)
+    return Plan(web=True, web_query=query, freshness=explicit[1])
+
+
 def decide(client, history, files=(), hits=(), memory=None):
     """Return the Plan for the last message in history."""
     question = history[-1]["content"].strip()
@@ -105,6 +129,10 @@ def decide(client, history, files=(), hits=(), memory=None):
     my_docs = bool(_MY_DOCS.search(question)) and not no_docs
     if _SMALL_TALK.match(question):
         return plan
+    if config.QUICK_ROUTES:
+        quick = _quick(question, history, hits)
+        if quick:
+            return quick
 
     explicit = websearch.plan_search(question)
     asked_to_search = bool(websearch.EXPLICIT.match(question))

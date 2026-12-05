@@ -141,7 +141,8 @@ class DocumentIndex:
         for i in range(0, len(texts), 32):
             while polite and self.busy.is_set() and not self._stop.is_set():
                 time.sleep(0.5)      # let the chat / speech models have the GPU first
-            resp = self.client.embed(model=config.EMBED_MODEL, input=texts[i:i + 32])
+            resp = self.client.embed(model=config.EMBED_MODEL, input=texts[i:i + 32],
+                                     keep_alive=config.KEEP_ALIVE)
             out.extend(resp["embeddings"])
         v = np.asarray(out, dtype=np.float32)
         norms = np.linalg.norm(v, axis=1, keepdims=True)

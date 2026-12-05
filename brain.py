@@ -79,6 +79,7 @@ def stream_chunks(client, history, thinking, context=None, facts=()):
         messages=build_messages(history, context, facts),
         stream=True,
         think=thinking,
+        keep_alive=config.KEEP_ALIVE,
         options={"temperature": config.TEMPERATURE, "num_ctx": config.CONTEXT_WINDOW},
     )
     stripper = ThinkStripper()

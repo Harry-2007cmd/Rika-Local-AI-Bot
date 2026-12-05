@@ -92,7 +92,7 @@ def relevance(client, query, texts):
     """Cosine similarity between the query and each result (local embeddings),
     falling back to keyword overlap if the embedding model is unavailable."""
     try:
-        resp = client.embed(model=config.EMBED_MODEL,
+        resp = client.embed(model=config.EMBED_MODEL, keep_alive=config.KEEP_ALIVE,
                             input=["search_query: " + query] + ["search_document: " + t for t in texts])
         v = np.asarray(resp["embeddings"], dtype=np.float32)
         v = v / np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-9)

@@ -9,6 +9,13 @@ THINKING = True             # Qwen3 "thinking" mode: on = better answers, slower
 TEMPERATURE = 0.7
 CONTEXT_WINDOW = 6144       # tokens; room for chat history + document excerpts
 
+# --- Speed ---
+KEEP_ALIVE = "30m"          # how long Ollama keeps the models loaded after the last question
+WARM_UP = True              # load the models in the background at startup
+QUICK_ROUTES = True         # obvious questions skip the model's "where to look" step
+QUICK_SMALL_TALK = True     # greetings are answered without thinking mode
+SPEAK_EARLY_CHARS = 50      # long first sentence: start speaking at a comma after this many characters (0 = off)
+
 # --- Conversation ---
 MAX_HISTORY_MESSAGES = 20   # older turns are dropped to keep replies fast
 

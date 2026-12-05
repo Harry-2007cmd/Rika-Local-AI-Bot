@@ -56,6 +56,8 @@ Demo to teacher: **14 Dec 2026**. Branch: `version-1`. Local folder: `D:\Rika Bo
 - **Milestone 5 built (permissions and memory):** new `permissions.py` and `memory.py`. Web search asks first (yes / no / always / never, typed or spoken); documents are allowed by default; both can be set to allow, ask or deny. Memory saves only what the user asks ("remember that ..."), survives restarts, refuses passwords and card numbers, and is kept out of the web-query step. Page reading is limited to public web addresses.
 - Tested with a stand-in model, search and document index; needs testing on the PC with the real model and microphone.
 
+- **Polish, part 1 (speed):** background model warm-up, models kept loaded, quick routes for obvious questions, no thinking for greetings, earlier start of speech, timing notes under `SHOW_STATUS`. Added `DEMO.md`. Tested with stand-ins only; no real speed measurements yet.
+
 ## Status
 | Milestone | Status |
 |---|---|
@@ -65,7 +67,7 @@ Demo to teacher: **14 Dec 2026**. Branch: `version-1`. Local folder: `D:\Rika Bo
 | 4. Web search (Google) | Runs on the PC; reworked with automatic routing, needs retesting |
 | Automatic routing and clean screen | Built and pushed; needs testing with the real qwen3:4b |
 | 5. Permissions and memory | Built and pushed; needs testing on the PC |
-| Polish, rehearsal | 11-13 Dec |
+| Polish, rehearsal | Speed changes and demo script pushed; measure on the PC; rehearse 11-13 Dec |
 
 ## Next time
 1. On the PC: `git pull`, `pip install -r requirements.txt`, `python main.py`, then `/web test`.

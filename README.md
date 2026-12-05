@@ -127,6 +127,15 @@ Other details:
 - Your own settings in `config.py`: `TRUSTED_DOMAINS` (extra sites to trust, for example your college site), `BLOCKED_DOMAINS`, `WEB_BACKENDS` (engine order), `WEB_TOP`, `WEB_READ_PAGES`.
 - Needs `pip install -r requirements.txt` (adds `playwright`, `ddgs` and `beautifulsoup4`). If neither Edge nor Chrome starts, run `playwright install chromium` once.
 
+## Speed
+
+- The models load in the background at startup and stay loaded for 30 minutes (`KEEP_ALIVE`).
+- Sums, clear "google ..." requests and a first question about weather or news skip the model's choosing step.
+- Greetings are answered without thinking mode.
+- A long first sentence starts being spoken at a comma.
+- With `SHOW_STATUS = True` you see how long choosing, searching and the first words took.
+- For the fastest replies say "think mode off".
+
 ## Document search
 
 Put PDF, Word (DOCX), PowerPoint (PPTX), TXT or Markdown files in `D:\Rika Bot\Documents`. Rika watches the folder **in the background**, so new, changed or deleted files are picked up on their own while you keep chatting (only the changed files are processed). Then just ask questions normally. Rika searches your files and names the file she used in her answer. If your question has nothing to do with your files, she answers normally.
@@ -152,6 +161,7 @@ All settings are in `config.py`:
 | `WHISPER_MODEL`, `WHISPER_DEVICE`, `WHISPER_BEAM_SIZE` | Speech recognition quality and speed |
 | `SPEAK_IN_TEXT_MODE`, `SPEAK_IN_VOICE_MODE` | Whether replies are spoken in each mode |
 | `PIPER_VOICE` | Which voice file she speaks with |
+| `KEEP_ALIVE`, `WARM_UP`, `QUICK_ROUTES`, `QUICK_SMALL_TALK`, `SPEAK_EARLY_CHARS` | Speed settings |
 | `SHOW_STATUS` | `False` (default) shows only answers; `True` also shows what she is doing |
 | `ROUTER_HINT_SCORE`, `ROUTER_STRONG_DOC`, `ROUTER_MAX_TOKENS` | How she chooses between chat, documents and web. Lower `ROUTER_STRONG_DOC` to use documents more readily |
 | `WEB_ENABLED`, `WEB_BACKENDS`, `WEB_TOP`, `WEB_READ_PAGES`, `TRUSTED_DOMAINS`, `BLOCKED_DOMAINS` and other `WEB_*` | Web search settings |
@@ -188,6 +198,8 @@ All settings are in `config.py`:
 | `tts.py` | Text-to-speech |
 | `config.py` | All settings |
 | `download_voice.py` | One-time voice download |
+| `warmup.py` | Loads the models at startup |
+| `DEMO.md` | Demo script |
 | `DEVLOG.md` | Development log and next steps |
 
 ## Roadmap

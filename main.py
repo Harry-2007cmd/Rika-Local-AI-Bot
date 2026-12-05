@@ -24,6 +24,7 @@ import logging
 import os
 import re
 import sys
+import time
 import warnings
 
 os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
@@ -37,6 +38,7 @@ import config
 import memory
 import permissions
 import router
+import warmup
 
 if not config.SHOW_STATUS:                # keep library warnings off the chat screen
     warnings.filterwarnings("ignore")
@@ -110,10 +112,22 @@ def spoken_command(text):
     return None
 
 
+def early_part(text):
+    """Split a long unfinished first sentence at a comma, so speech can start sooner."""
+    if config.SPEAK_EARLY_CHARS:
+        for m in re.finditer(r"[,;:]\s", text):
+            if m.start() >= config.SPEAK_EARLY_CHARS:
+                return text[:m.start() + 1], text[m.end():]
+    return "", text
+
+
 def reply(client, history, thinking, speaker, context=None, facts=()):
     """Stream the reply to the screen and speak it sentence by sentence."""
     full, buffer = [], ""
+    spoken, started = False, time.time()
     for text in brain.stream_chunks(client, history, thinking, context, facts):
+        if not full and config.SHOW_STATUS:
+            print(f"(first words after {time.time() - started:.1f}s) ", end="")
         print(text, end="", flush=True)
         full.append(text)
         if speaker:
@@ -121,7 +135,13 @@ def reply(client, history, thinking, speaker, context=None, facts=()):
             parts = SENTENCE_END.split(buffer)
             for sentence in parts[:-1]:
                 speaker.say(sentence)
+                spoken = True
             buffer = parts[-1]
+            if not spoken:
+                first, buffer = early_part(buffer)
+                if first:
+                    speaker.say(first)
+                    spoken = True
     print()
     if speaker:
         speaker.say(buffer)
@@ -249,6 +269,8 @@ def main():
 
     perms = permissions.Permissions(asker=ask_during_reply)
     remembered = memory.Memory()
+
+    warmup.start(brain.make_client)           # quiet; the first question does not wait for loading
 
     index = load_documents(client)
     if index is not None:
@@ -378,8 +400,11 @@ def main():
             index.busy.set()              # background scan waits while Rika is answering
         try:
             print(f"{config.ASSISTANT_NAME}: ", end="", flush=True)
+            started = time.time()
             context = router.gather(client, history, index, permissions=perms, memory=remembered)
-            text = reply(client, history, thinking, speaker if speak[mode()] else None, context,
+            router.status(f"(choosing and searching took {time.time() - started:.1f}s)")
+            think = thinking and not (config.QUICK_SMALL_TALK and router.is_small_talk(user))
+            text = reply(client, history, think, speaker if speak[mode()] else None, context,
                          remembered.texts())
         except Exception as err:
             history.pop()
