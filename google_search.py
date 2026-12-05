@@ -103,8 +103,9 @@ class GoogleBrowser:
             page.wait_for_timeout(200)
         return page
 
-    def _wait_for_person(self, page, notify):
-        notify("(Google wants to check you are human: please complete it in the browser window)")
+    def _wait_for_person(self, page):
+        # always shown, even with status notes hidden: the user has to act
+        print("\n(Google wants to check you are human: please complete it in the browser window)", flush=True)
         deadline = time.time() + config.GOOGLE_VERIFY_WAIT
         while time.time() < deadline:
             page.wait_for_timeout(1000)
@@ -112,7 +113,7 @@ class GoogleBrowser:
                 return
         raise GoogleBlocked()
 
-    def search(self, query, freshness="any", notify=print):
+    def search(self, query, freshness="any"):
         params = {"q": query, "hl": "en", "gl": config.GOOGLE_COUNTRY, "num": config.WEB_FETCH}
         if freshness in ("day", "week", "month", "year"):
             params["tbs"] = "qdr:" + freshness[0]
@@ -129,7 +130,7 @@ class GoogleBrowser:
             page.goto(url, wait_until="domcontentloaded", timeout=config.GOOGLE_TIMEOUT * 1000)
             page.wait_for_timeout(1500)
             if _is_blocked(page):
-                self._wait_for_person(page, notify)
+                self._wait_for_person(page)
             else:
                 page = self._load(url)
         results, seen = [], set()

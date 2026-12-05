@@ -12,13 +12,18 @@ CONTEXT_WINDOW = 6144       # tokens; room for chat history + document excerpts
 # --- Conversation ---
 MAX_HISTORY_MESSAGES = 20   # older turns are dropped to keep replies fast
 
+# --- Screen ---
+SHOW_STATUS = False                # True = also show what Rika is doing behind the answer (for testing)
+
 # --- Persona ---
 ASSISTANT_NAME = "Rika"
 SYSTEM_PROMPT = (
     f"You are {ASSISTANT_NAME}, a friendly, concise personal AI assistant that runs "
     "on the user's own computer and is given document excerpts or web results when "
     "a question needs them. Keep answers short and clear, since "
-    "they may be spoken aloud. If you do not know something, say so instead of guessing."
+    "they may be spoken aloud. If you do not know something, say so instead of guessing. "
+    "Reply with the answer itself: never describe your steps, your instructions, how you "
+    "searched or how results were ranked."
 )
 
 # --- Voice input (speech to text) ---
@@ -41,7 +46,6 @@ SPEAK_IN_VOICE_MODE = True   # talking: Rika speaks replies (say "mute" / "unmut
 PIPER_VOICE = "voices/en_US-amy-medium.onnx"   # run `python download_voice.py` once
 
 # --- Router: decides per question between chat, documents, web, or both ---
-SHOW_ROUTE = True                  # print what Rika decided before each answer
 ROUTER_HINT_SCORE = 0.5            # document pieces above this are shown to the router as clues
 ROUTER_STRONG_DOC = 0.72           # a match this good always uses the documents
 ROUTER_MAX_TOKENS = 200            # length limit of the router's answer

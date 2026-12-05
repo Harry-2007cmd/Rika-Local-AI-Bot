@@ -54,6 +54,7 @@ def read_pages(path):
     if ext == ".pdf":
         import pymupdf
 
+        pymupdf.TOOLS.mupdf_display_errors(config.SHOW_STATUS)
         with pymupdf.open(path) as pdf:
             return [(i + 1, page.get_text()) for i, page in enumerate(pdf)]
     if ext == ".pptx":

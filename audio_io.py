@@ -41,7 +41,8 @@ class Listener:
         if want == "auto":
             want = "cuda" if _gpu_available() else "cpu"
 
-        print(f"Loading speech model '{config.WHISPER_MODEL}' on {want}...")
+        if config.SHOW_STATUS:
+            print(f"Loading speech model '{config.WHISPER_MODEL}' on {want}...")
         if want == "cuda":
             try:
                 self.model = self._load("cuda", "int8_float16")
@@ -51,7 +52,8 @@ class Listener:
             except Exception as err:
                 if config.WHISPER_DEVICE == "cuda":
                     raise
-                print(f"(GPU not usable for speech, falling back to CPU: {str(err)[:120]})")
+                if config.SHOW_STATUS:
+                    print(f"(GPU not usable for speech, falling back to CPU: {str(err)[:120]})")
         self.model = self._load("cpu", "int8")
         self.device = "cpu"
 

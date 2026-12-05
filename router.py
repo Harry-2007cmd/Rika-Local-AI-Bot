@@ -149,7 +149,13 @@ def _find(index, queries, min_score=None):
     return sorted(best.values(), key=lambda h: -h["score"])[:config.SEARCH_TOP_K]
 
 
-def gather(client, history, index=None, notify=print):
+def status(message):
+    """Behind-the-scenes notes: hidden unless SHOW_STATUS is on."""
+    if config.SHOW_STATUS:
+        print(f"\r\033[K{message}\n{config.ASSISTANT_NAME}: ", end="", flush=True)
+
+
+def gather(client, history, index=None, notify=status):
     """Decide, then collect whatever the answer needs. Returns the context text or None."""
     question = history[-1]["content"]
     files, hints = [], []
@@ -162,8 +168,7 @@ def gather(client, history, index=None, notify=print):
             files = []
 
     plan = decide(client, history, files, hints)
-    if config.SHOW_ROUTE:
-        notify(f"(decided: {plan.label()})")
+    notify(f"(decided: {plan.label()})")
 
     parts = []
     if plan.docs:

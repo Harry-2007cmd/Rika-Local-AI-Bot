@@ -70,14 +70,14 @@ Spoken replies are **off** by default in text mode and **on** by default in voic
 
 ## How Rika decides
 
-There are no switches for documents or web. For each message Rika decides: answer directly, use your documents, search the web, or both. She shows the choice, for example `(decided: web)`.
+There are no switches for documents or web. For each message Rika decides: answer directly, use your documents, search the web, or both. The screen shows only her answer (which names the files or websites used). Set `SHOW_STATUS = True` in `config.py` to also see the choice, for example `(decided: web)`, and the search progress.
 
 1. Greetings and small talk are answered at once.
 2. Otherwise she takes a quick look at your documents, then the local model decides and rewrites your question into search queries, so "when was it released?" works as a follow-up.
 3. Safety checks: "google ...", weather and news always search; "my notes" / "my report" and very strong matches always use your documents.
 4. If she chose documents but found nothing, she tries the web (unless you asked about your own files).
 
-You can steer one question in plain words: "without searching the web, ...", "ignore my documents, ...". Set `WEB_ENABLED = False` in `config.py` to never go online, and `SHOW_ROUTE = False` to hide the decision line.
+You can steer one question in plain words: "without searching the web, ...", "ignore my documents, ...". Set `WEB_ENABLED = False` in `config.py` to never go online.
 
 ## Web search
 
@@ -88,7 +88,7 @@ Rika searches **Google first**, using the Edge or Chrome already on your PC (thr
 3. **Relevance:** compares each result with your question by meaning (local embedding model) and by exact words, so off-topic results drop out.
 4. **Rank:** combines relevance, trust, Google's own order, agreement between different sites and (for news-like questions) freshness. Keeps the best 4, at most 2 from one site.
 5. **Read:** opens the top 2 pages and picks the passages that best match your question.
-6. **Answer:** names the websites she used (★ marks trusted ones on screen) and says so if they disagree.
+6. **Answer:** names the websites she used and says so if they disagree.
 
 Other details:
 - **When she searches:** see "How Rika decides" above.
@@ -101,9 +101,9 @@ Other details:
 
 ## Document search
 
-Put PDF, Word (DOCX), PowerPoint (PPTX), TXT or Markdown files in `D:\Rika Bot\Documents`. Rika watches the folder **in the background**, so new, changed or deleted files are picked up on their own while you keep chatting (only the changed files are processed). Then just ask questions normally. Rika searches your files, shows which ones she checked, for example `(checking your documents: report.pdf (p.4, 7))`, and names the file in her answer. If your question has nothing to do with your files, she answers normally.
+Put PDF, Word (DOCX), PowerPoint (PPTX), TXT or Markdown files in `D:\Rika Bot\Documents`. Rika watches the folder **in the background**, so new, changed or deleted files are picked up on their own while you keep chatting (only the changed files are processed). Then just ask questions normally. Rika searches your files, names the file in her answer. If your question has nothing to do with your files, she answers normally.
 
-- The background scan never interrupts you: it waits a few seconds until a file has finished copying, pauses while Rika is listening or answering, and only prints one short line such as `(documents updated in the background: 3 files, 40 pieces)` at your next prompt. A question asked while it is still working uses the documents indexed so far.
+- The background scan never interrupts you: it waits a few seconds until a file has finished copying, pauses while Rika is listening or answering, and stays silent unless `SHOW_STATUS` is on or the scan fails. A question asked while it is still working uses the documents indexed so far.
 - Set `AUTO_INDEX = False` in `config.py` to scan by hand with `/index` instead. If the background scan fails (for example Ollama is not running) it pauses and tells you once; `/index` restarts it.
 - She can only read the folders listed in `DOCUMENT_FOLDERS` in `config.py` (by default just `Documents`). She never edits or deletes files.
 - Your documents are git-ignored, so they are not uploaded to GitHub.
@@ -124,7 +124,7 @@ All settings are in `config.py`:
 | `WHISPER_MODEL`, `WHISPER_DEVICE`, `WHISPER_BEAM_SIZE` | Speech recognition quality and speed |
 | `SPEAK_IN_TEXT_MODE`, `SPEAK_IN_VOICE_MODE` | Whether replies are spoken in each mode |
 | `PIPER_VOICE` | Which voice file she speaks with |
-| `WEB_ENABLED`, `WEB_BACKENDS`, `WEB_TOP`, `WEB_READ_PAGES`, `TRUSTED_DOMAINS`, `BLOCKED_DOMAINS`, `ROUTER_*`, `SHOW_ROUTE` and other `WEB_*` | Web search settings |
+| `WEB_ENABLED`, `WEB_BACKENDS`, `WEB_TOP`, `WEB_READ_PAGES`, `TRUSTED_DOMAINS`, `BLOCKED_DOMAINS`, `ROUTER_*`, `SHOW_STATUS` and other `WEB_*` | Web search settings |
 | `AUTO_INDEX`, `AUTO_INDEX_INTERVAL`, `DOCUMENT_FOLDERS`, `SEARCH_MIN_SCORE`, `SHOW_SCORES` | Document search settings |
 
 ## Troubleshooting

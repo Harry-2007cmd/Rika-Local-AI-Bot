@@ -118,11 +118,11 @@ def clean_query(text):
     return cleaned or text
 
 
-def _search_one(backend, query, freshness, notify):
+def _search_one(backend, query, freshness):
     if backend == "google":
         import google_search
 
-        return google_search.browser.search(query, freshness, notify)
+        return google_search.browser.search(query, freshness)
     from ddgs import DDGS
 
     return DDGS(timeout=config.WEB_TIMEOUT).text(
@@ -146,7 +146,7 @@ def fetch_results(query, freshness, errors, notify=print):
             errors.append("out of time")
             break
         try:
-            results = _search_one(backend, query, freshness, notify)
+            results = _search_one(backend, query, freshness)
             if results:
                 return backend, results
             errors.append(f"{backend}: no results")
@@ -339,7 +339,7 @@ def diagnose(client=None, notify=print):
     for backend in config.WEB_BACKENDS:
         t = time.time()
         try:
-            r = _search_one(backend, "python programming language", "any", notify)
+            r = _search_one(backend, "python programming language", "any")
             notify(f"  {backend:<11} {'OK, ' + str(len(r)) + ' results' if r else 'no results'} ({time.time() - t:.1f}s)")
             if r:
                 working.append(backend)

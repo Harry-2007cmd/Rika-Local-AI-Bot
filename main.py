@@ -15,9 +15,11 @@ Rika decides by herself, for each question, whether to use your documents, the w
           /web test  check which search engines work
           /exit   quit
 """
+import logging
 import os
 import re
 import sys
+import warnings
 
 os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 # Keep downloaded speech models inside the project folder (D:) instead of C:\Users\...\.cache
@@ -28,6 +30,10 @@ os.environ.setdefault(
 import brain
 import config
 import router
+
+if not config.SHOW_STATUS:                # keep library warnings off the chat screen
+    warnings.filterwarnings("ignore")
+    logging.disable(logging.WARNING)
 
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+|\n+")
 
@@ -144,6 +150,8 @@ def show_notes(index):
         return
     while not index.notes.empty():
         for line in index.notes.get():
+            if not config.SHOW_STATUS and "paused" not in line:
+                continue
             if line.startswith("(documents ready"):
                 print(line.replace("(documents ready", "(documents updated in the background"))
             elif "skipped" in line or "no text" in line or "removed" in line or "paused" in line:
@@ -181,12 +189,14 @@ def main():
     index = load_documents(client)
     if index is not None and config.AUTO_INDEX:
         index.start_background(config.AUTO_INDEX_INTERVAL)   # quiet, never blocks the chat
-    if index is not None and index.chunks:
+    if not config.SHOW_STATUS:
+        pass
+    elif index is not None and index.chunks:
         print(f"(documents: {len(index.files)} files indexed; new files are picked up in the background)")
     elif index is not None:
         print("(no documents indexed yet - put files in the Documents folder, they are picked up in the background)")
 
-    print(f"{config.ASSISTANT_NAME} is ready ({config.MODEL}). Type /exit to quit, /voice to talk.\n")
+    print(f"{config.ASSISTANT_NAME} is ready. Type /exit to quit, /voice to talk.\n")
     while True:
         show_notes(index)
         try:
@@ -289,8 +299,8 @@ def main():
         if index:
             index.busy.set()              # background scan waits while Rika is answering
         try:
-            context = router.gather(client, history, index)
             print(f"{config.ASSISTANT_NAME}: ", end="", flush=True)
+            context = router.gather(client, history, index)
             text = reply(client, history, thinking, speaker if speak[mode()] else None, context)
         except Exception as err:
             history.pop()

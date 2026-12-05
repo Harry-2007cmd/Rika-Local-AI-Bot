@@ -50,6 +50,8 @@ Demo to teacher: **14 Dec 2026**. Branch: `version-1`. Local folder: `D:\Rika Bo
 - Removed `/docs on|off`, `/web on|off` and their voice commands; `WEB_ENABLED` in `config.py` is the only offline setting. Date and time are now given to the model.
 - Tested with a stand-in model; routing quality with the real qwen3:4b needs testing on the PC.
 
+- **Clean screen:** only the answer is shown. Routing, search, ranking, document and loading notes and library warnings are hidden behind `SHOW_STATUS` (default False). Errors, command replies and Google's human-check request still show.
+
 ## Status
 | Milestone | Status |
 |---|---|
