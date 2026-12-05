@@ -39,6 +39,12 @@ Demo to teacher: **14 Dec 2026**. Branch: `version-1`. Local folder: `D:\Rika Bo
 ## 5 Dec 2026
 - **Web search reworked** (the DuckDuckGo-only version did not work for the user). Google first, then Bing/Brave/DuckDuckGo/Yahoo as fallbacks (Google's official Custom Search API is closed to new users and ends 1 Jan 2027, so `ddgs` scraping is used). Pipeline: filter spam/social sites -> authenticity score (trusted domains) -> relevance (nomic-embed-text, keyword fallback) -> rank -> read the top 2 pages -> answer with named sources. Extras: freshness filter, 10-minute cache, automatic search for obvious questions ("google ...", weather, news, latest) because qwen3:4b does not always call the tool, `/web test` diagnostics with the real error per engine. Tested with stand-in engines and pages; live search could not be run from the build environment.
 
+## 5 Dec 2026 (night)
+- **Found why Google never worked:** the `ddgs` package has its Google (and Bing) engines disabled and silently uses other engines instead.
+- **New `google_search.py`:** searches google.com in the installed Edge/Chrome through Playwright, with its own profile. A human-verification page opens a visible window for the user to complete; it is not bypassed.
+- Optimisations: query cleanup, browser kept open, failed engines rest 5 minutes, hybrid relevance, agreement and freshness bonuses, max 2 results per site, better passage picking, shorter cache for same-day topics, web text marked as untrusted.
+- Tested with a mock Google page in a real browser; live Google could not be reached from the build environment.
+
 ## Status
 | Milestone | Status |
 |---|---|

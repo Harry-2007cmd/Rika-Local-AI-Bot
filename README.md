@@ -72,23 +72,23 @@ Spoken replies are **off** by default in text mode and **on** by default in voic
 
 ## Web search
 
-Rika searches **Google first** and automatically falls back to Bing, Brave, DuckDuckGo and Yahoo if Google blocks or fails (Google's official search API is closed to new users, so the results are fetched through the `ddgs` package). Then she cleans up what she found before answering:
+Rika searches **Google first**, using the Edge or Chrome already on your PC (through Playwright, with its own separate profile in `data\google_profile`). If Google fails, she says why and falls back to Brave, DuckDuckGo, Startpage, Mojeek and Yahoo. If Google asks to check that you are human, a browser window opens: complete the check there and the search continues. Google's terms do not allow automated searching, so keep it to normal personal use. Then she cleans up what she found before answering:
 
 1. **Filter:** removes social-media and spam sites (Pinterest, Facebook, odd `.xyz` domains and similar) and duplicates.
 2. **Authenticity:** scores each site. Official and established sources (`.gov`, `.edu`, Wikipedia, Reuters, BBC, The Hindu, Python docs and so on) score highest; forums such as Reddit and Quora score lower.
-3. **Relevance:** compares each result with your question using the local embedding model, so off-topic results drop out.
-4. **Rank:** combines relevance, trust and the search engine's own order, and keeps the best 4.
-5. **Read:** opens the top 2 pages and pulls out the paragraphs that match your question, so she answers from real page text and not just snippets.
+3. **Relevance:** compares each result with your question by meaning (local embedding model) and by exact words, so off-topic results drop out.
+4. **Rank:** combines relevance, trust, Google's own order, agreement between different sites and (for news-like questions) freshness. Keeps the best 4, at most 2 from one site.
+5. **Read:** opens the top 2 pages and picks the passages that best match your question.
 6. **Answer:** names the websites she used (★ marks trusted ones on screen) and says so if they disagree.
 
 Other details:
 - **When she searches:** obvious cases happen automatically, such as "google ...", "search the web for ...", "look up ...", weather, scores, prices, "latest" and "news". For anything else the model decides. If she skips a search you wanted, start with "google ...".
 - **Freshness:** news, weather and scores only use recent results.
-- **Speed:** repeat searches within 10 minutes reuse the earlier result.
+- **Speed:** the search browser stays open between questions, polite filler is removed from queries, a failed engine is skipped for 5 minutes, and repeat searches reuse the earlier result (10 minutes; 2 minutes for same-day topics).
 - **Privacy:** only the search words go online, never your documents or conversation. `/web off` (say "web off") keeps Rika fully offline.
 - **If it isn't working:** type `/web test` (say "test web search"). It tries every engine and shows which ones work and why others failed. If Google is blocked, the next engine is used automatically.
 - Your own settings in `config.py`: `TRUSTED_DOMAINS` (extra sites to trust, for example your college site), `BLOCKED_DOMAINS`, `WEB_BACKENDS` (engine order), `WEB_TOP`, `WEB_READ_PAGES`.
-- Needs `pip install -r requirements.txt` (adds `ddgs` and `beautifulsoup4`).
+- Needs `pip install -r requirements.txt` (adds `playwright`, `ddgs` and `beautifulsoup4`). If neither Edge nor Chrome starts, run `playwright install chromium` once.
 
 ## Document search
 
@@ -134,7 +134,8 @@ All settings are in `config.py`:
 | `main.py` | The chat loop and all commands |
 | `brain.py` | Talks to the model and hides its reasoning text |
 | `docs.py` | Document reading, indexing and search |
-| `websearch.py` | Web search tool |
+| `websearch.py` | Web search: filtering, ranking, page reading |
+| `google_search.py` | Searches Google in the browser |
 | `audio_io.py` | Microphone recording and speech-to-text |
 | `tts.py` | Text-to-speech |
 | `config.py` | All settings |

@@ -41,7 +41,13 @@ PIPER_VOICE = "voices/en_US-amy-medium.onnx"   # run `python download_voice.py` 
 
 # --- Web search (milestone 4) ---
 USE_WEB = True                     # Rika may look things up online when a question needs it (/web on|off)
-WEB_BACKENDS = ["google", "bing", "brave", "duckduckgo", "yahoo"]   # tried in this order until one works
+WEB_BACKENDS = ["google", "brave", "duckduckgo", "startpage", "mojeek", "yahoo"]   # tried in this order until one works
+GOOGLE_BROWSERS = ["msedge", "chrome", "chromium"]   # browser used for Google; the first one that starts
+GOOGLE_SHOW_BROWSER = False        # True = always show the search window
+GOOGLE_VERIFY_WAIT = 90            # seconds to wait while you pass a "are you human" check (0 = skip Google instead)
+GOOGLE_TIMEOUT = 12                # seconds to wait for the results page
+GOOGLE_COUNTRY = "in"              # country the results are tailored to
+WEB_ENGINE_REST = 300              # seconds a failed engine is skipped, so you do not wait for it again
 WEB_FETCH = 10                     # results collected from the search engine
 WEB_TOP = 4                        # results kept after filtering and ranking
 WEB_READ_PAGES = 2                 # how many of the best pages Rika opens to read
@@ -50,7 +56,10 @@ WEB_TIMEOUT = 8                    # seconds to wait for one search engine
 WEB_TOTAL_TIMEOUT = 20             # give up trying engines after this many seconds
 WEB_PAGE_TIMEOUT = 6               # seconds to wait for a page
 WEB_CACHE_SECONDS = 600            # repeat searches within 10 minutes reuse the earlier result
-WEB_W_RELEVANCE, WEB_W_TRUST, WEB_W_ENGINE = 0.5, 0.3, 0.2   # ranking weights (relevance, site trust, engine order)
+WEB_W_RELEVANCE, WEB_W_TRUST, WEB_W_ENGINE = 0.45, 0.3, 0.15   # ranking weights (relevance, site trust, engine order)
+WEB_W_AGREE = 0.1                  # bonus when other sites say the same thing
+WEB_W_FRESH = 0.1                  # bonus for newer results on news-like questions
+WEB_PER_SITE = 2                   # most results kept from one website
 WEB_MIN_RELEVANCE = 0.15           # results less relevant than this are dropped
 TRUSTED_DOMAINS = []               # your own extra trusted sites, e.g. ["chitkara.edu.in"]
 BLOCKED_DOMAINS = []               # sites Rika must never use
