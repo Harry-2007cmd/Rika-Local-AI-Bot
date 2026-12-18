@@ -13,7 +13,6 @@ CONTEXT_WINDOW = 6144       # tokens; room for chat history + document excerpts
 KEEP_ALIVE = "30m"          # how long Ollama keeps the models loaded after the last question
 WARM_UP = True              # load the models in the background at startup
 QUICK_ROUTES = True         # obvious questions skip the model's "where to look" step
-QUICK_SMALL_TALK = True     # greetings are answered without thinking mode
 SPEAK_EARLY_CHARS = 50      # long first sentence: start speaking at a comma after this many characters (0 = off)
 
 # --- Conversation ---
@@ -67,9 +66,8 @@ ROUTER_MAX_TOKENS = 200            # length limit of the router's answer
 # --- Web search (milestone 4) ---
 WEB_ENABLED = True                 # False = never go online
 WEB_BACKENDS = ["google", "brave", "duckduckgo", "startpage", "mojeek", "yahoo"]   # tried in this order until one works
-GOOGLE_BROWSERS = ["msedge", "chrome", "chromium"]   # browser used for Google; the first one that starts
-GOOGLE_SHOW_BROWSER = False        # True = always show the search window
-GOOGLE_VERIFY_WAIT = 90            # seconds to wait while you pass a "are you human" check (0 = skip Google instead)
+GOOGLE_BROWSERS = ["firefox", "chrome"]   # tried in this order, always hidden in the background (Edge is never used)
+GOOGLE_SHOW_BROWSER = False        # True = show the search window (only for testing)
 GOOGLE_TIMEOUT = 12                # seconds to wait for the results page
 GOOGLE_COUNTRY = "in"              # country the results are tailored to
 WEB_ENGINE_REST = 300              # seconds a failed engine is skipped, so you do not wait for it again

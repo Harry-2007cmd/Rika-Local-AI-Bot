@@ -133,7 +133,7 @@ def _search_one(backend, query, freshness):
 
 def _reason(err):
     if type(err).__name__ == "GoogleBlocked":
-        return "blocked by a verification page"
+        return "blocked (" + str(err)[:150] + ")" if str(err) else "blocked by a verification page"
     return str(err).splitlines()[0][:90] if str(err) else type(err).__name__
 
 

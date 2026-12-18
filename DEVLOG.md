@@ -58,6 +58,10 @@ Demo to teacher: **14 Dec 2026**. Branch: `version-1`. Local folder: `D:\Rika Bo
 
 - **Polish, part 1 (speed):** background model warm-up, models kept loaded, quick routes for obvious questions, no thinking for greetings, earlier start of speech, timing notes under `SHOW_STATUS`. Added `DEMO.md`. Tested with stand-ins only; no real speed measurements yet.
 
+## 18 Dec 2026
+- **Think mode restored to the milestone 3 behaviour:** removed the greeting shortcut (`QUICK_SMALL_TALK`) that skipped thinking for greetings. Thinking now follows the mode exactly as before (`THINKING`, `/think`, voice commands); nothing else changed.
+- **Google search reworked:** hidden browser only (no window, no manual human check). Order: Firefox, then Chrome; Edge is no longer used. Each browser has its own profile in `data/`. If Google shows its robot check, that browser is skipped for 5 minutes and the next one (then the other search engines) is used; Rika does not solve or bypass the check. Needs `playwright install firefox` once. Removed `GOOGLE_VERIFY_WAIT`.
+
 ## Status
 | Milestone | Status |
 |---|---|

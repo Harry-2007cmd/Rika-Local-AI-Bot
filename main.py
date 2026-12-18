@@ -403,8 +403,7 @@ def main():
             started = time.time()
             context = router.gather(client, history, index, permissions=perms, memory=remembered)
             router.status(f"(choosing and searching took {time.time() - started:.1f}s)")
-            think = thinking and not (config.QUICK_SMALL_TALK and router.is_small_talk(user))
-            text = reply(client, history, think, speaker if speak[mode()] else None, context,
+            text = reply(client, history, thinking, speaker if speak[mode()] else None, context,
                          remembered.texts())
         except Exception as err:
             history.pop()

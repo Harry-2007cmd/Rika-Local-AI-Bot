@@ -42,7 +42,7 @@ ollama pull qwen3:4b
 ollama pull nomic-embed-text   # small model used for document search (~270 MB)
 ```
 
-Web search uses the Edge or Chrome already installed. Only if neither starts, run `playwright install chromium` once.
+Web search uses a hidden Firefox first, then Chrome (never Edge). Run `playwright install firefox` once; Chrome must already be installed (or run `playwright install chromium` and add "chromium" to `GOOGLE_BROWSERS`).
 
 The first time you use `/voice`, the Whisper speech model (about 1.6 GB) downloads into `models\huggingface` inside the project folder (this can take a while with nothing on screen). After the downloads, everything except web search works offline.
 
@@ -110,7 +110,7 @@ You can steer one question in plain words: "without searching the web, ...", "ig
 
 ## Web search
 
-Rika searches **Google first**, using the Edge or Chrome already on your PC (through Playwright, with its own separate profile in `data\google_profile`). If Google fails, she falls back to Brave, DuckDuckGo, Startpage, Mojeek and Yahoo (`/web test` shows why Google failed). If Google asks to check that you are human, a browser window opens: complete the check there and the search continues. Google's terms do not allow automated searching, so keep it to normal personal use. Then she cleans up what she found before answering:
+Rika searches **Google first**, in a hidden browser: **Firefox first, then Chrome, never Edge** (through Playwright, each with its own separate profile in `data\google_profile_firefox` / `data\google_profile_chrome`). No window ever opens. Rika does not solve or bypass Google's "are you a robot" check: if a browser is shown it, that browser is skipped for 5 minutes and the next one is tried, then she falls back to Brave, DuckDuckGo, Startpage, Mojeek and Yahoo (`/web test` shows why Google failed). Google's terms do not allow automated searching, so keep it to normal personal use. Then she cleans up what she found before answering:
 
 1. **Filter:** removes social-media and spam sites (Pinterest, Facebook, odd `.xyz` domains and similar) and duplicates.
 2. **Authenticity:** scores each site. Official and established sources (`.gov`, `.edu`, Wikipedia, Reuters, BBC, The Hindu, Python docs and so on) score highest; forums such as Reddit and Quora score lower.
@@ -125,13 +125,12 @@ Other details:
 - **Privacy:** only the search words go online. Rika is told never to put private details into them, and `WEB_ENABLED = False` keeps her fully offline.
 - **If it isn't working:** type `/web test` (say "test web search"). It tries every engine and shows which ones work and why others failed. If Google is blocked, the next engine is used automatically.
 - Your own settings in `config.py`: `TRUSTED_DOMAINS` (extra sites to trust, for example your college site), `BLOCKED_DOMAINS`, `WEB_BACKENDS` (engine order), `WEB_TOP`, `WEB_READ_PAGES`.
-- Needs `pip install -r requirements.txt` (adds `playwright`, `ddgs` and `beautifulsoup4`). If neither Edge nor Chrome starts, run `playwright install chromium` once.
+- Needs `pip install -r requirements.txt` (adds `playwright`, `ddgs` and `beautifulsoup4`). Run `playwright install firefox` once for the Firefox search.
 
 ## Speed
 
 - The models load in the background at startup and stay loaded for 30 minutes (`KEEP_ALIVE`).
 - Sums, clear "google ..." requests and a first question about weather or news skip the model's choosing step.
-- Greetings are answered without thinking mode.
 - A long first sentence starts being spoken at a comma.
 - With `SHOW_STATUS = True` you see how long choosing, searching and the first words took.
 - For the fastest replies say "think mode off".
@@ -161,11 +160,11 @@ All settings are in `config.py`:
 | `WHISPER_MODEL`, `WHISPER_DEVICE`, `WHISPER_BEAM_SIZE` | Speech recognition quality and speed |
 | `SPEAK_IN_TEXT_MODE`, `SPEAK_IN_VOICE_MODE` | Whether replies are spoken in each mode |
 | `PIPER_VOICE` | Which voice file she speaks with |
-| `KEEP_ALIVE`, `WARM_UP`, `QUICK_ROUTES`, `QUICK_SMALL_TALK`, `SPEAK_EARLY_CHARS` | Speed settings |
+| `KEEP_ALIVE`, `WARM_UP`, `QUICK_ROUTES`, `SPEAK_EARLY_CHARS` | Speed settings |
 | `SHOW_STATUS` | `False` (default) shows only answers; `True` also shows what she is doing |
 | `ROUTER_HINT_SCORE`, `ROUTER_STRONG_DOC`, `ROUTER_MAX_TOKENS` | How she chooses between chat, documents and web. Lower `ROUTER_STRONG_DOC` to use documents more readily |
 | `WEB_ENABLED`, `WEB_BACKENDS`, `WEB_TOP`, `WEB_READ_PAGES`, `TRUSTED_DOMAINS`, `BLOCKED_DOMAINS` and other `WEB_*` | Web search settings |
-| `GOOGLE_BROWSERS`, `GOOGLE_SHOW_BROWSER`, `GOOGLE_VERIFY_WAIT`, `GOOGLE_TIMEOUT`, `GOOGLE_COUNTRY` | The browser used for Google |
+| `GOOGLE_BROWSERS`, `GOOGLE_SHOW_BROWSER`, `GOOGLE_TIMEOUT`, `GOOGLE_COUNTRY` | The browser used for Google |
 | `PERMISSION_DEFAULTS` | Starting permissions for web search and documents |
 | `MEMORY_MAX_ITEMS`, `MEMORY_MAX_CHARS` | How much Rika can remember |
 | `AUTO_INDEX`, `AUTO_INDEX_INTERVAL`, `DOCUMENT_FOLDERS`, `SEARCH_MIN_SCORE`, `SHOW_SCORES` | Document search settings |
@@ -173,7 +172,7 @@ All settings are in `config.py`:
 ## Troubleshooting
 
 - **She picked the wrong source:** set `SHOW_STATUS = True` to see the `(decided: ...)` line. For one question you can say "google ...", "in my notes ...", "without searching the web, ..." or "ignore my documents, ...".
-- **A browser window asks if you are human:** complete the check there; the search continues. It waits 90 seconds (`GOOGLE_VERIFY_WAIT`).
+- **Google keeps blocking the hidden browsers:** nothing pops up; Rika silently uses the other search engines. `/web test` shows which browser was blocked. Searching less often helps.
 - **No browser could be started (shown by `/web test`):** run `playwright install chromium`.
 - **"Connection refused" or an error after your message:** Ollama isn't running. Open the Ollama app or run `ollama serve`, and check `ollama list` shows `qwen3:4b`.
 - **Voice is slow to start speaking:** set `WHISPER_MODEL = "small"` and `WHISPER_BEAM_SIZE = 1` in `config.py`. Thinking mode also adds delay; say "think mode off" for faster replies.
